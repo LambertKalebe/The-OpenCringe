@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 
 import { buildDataset } from '@/core/dataset';
+import { DEFAULT_SAMPLE } from '@/core/signals/sample';
 import { useImport, type ReadResult } from '@/store/import-flow';
 import { useStore } from '@/store/provider';
 import { t } from '@/strings';
@@ -24,13 +25,15 @@ interface Person { name: string; messages: number; includes: string[] }
 function ReviewForm({ result, rereading, rereadFailed }: { result: ReadResult; rereading: boolean; rereadFailed: boolean }) {
   const router = useRouter();
   const goBack = useGoBack();
-  const { analyses, save, replace } = useStore();
+  const { analyses, save, replace, settings } = useStore();
   const { changeDateOrder, finish } = useImport();
   const [title, setTitle] = useState(result.suggestedTitle);
   const [me, setMe] = useState<string | null>(null);
   const [merge, setMerge] = useState<Record<string, string>>({});
   const [merging, setMerging] = useState<string | null>(null);
   const [isGroup, setIsGroup] = useState(result.groupNotice);
+  const [keepExcerpts, setKeepExcerpts] = useState(settings.keepExcerpts);
+  const [keepSample, setKeepSample] = useState(settings.keepSample);
   const [mode, setMode] = useState<'update' | 'new'>('update');
   const [dialog, setDialog] = useState<'discard' | 'replace' | null>(null);
   const [saving, setSaving] = useState(false);
@@ -89,7 +92,7 @@ function ReviewForm({ result, rereading, rereadFailed }: { result: ReadResult; r
     // Deixa o aviso de "montando" aparecer antes do trabalho pesado.
     await new Promise((resolve) => setTimeout(resolve, 50));
     try {
-      const dataset = buildDataset(messages, { merge, me, isGroup, unrecognizedLines: result.unrecognizedLines });
+      const dataset = buildDataset(messages, { merge, me, isGroup, unrecognizedLines: result.unrecognizedLines, keepExcerpts, sample: keepSample ? DEFAULT_SAMPLE : null });
       let id: number;
       if (same && mode === 'update') {
         id = same.id;
@@ -166,6 +169,13 @@ function ReviewForm({ result, rereading, rereadFailed }: { result: ReadResult; r
               <AppText variant="small" tone="muted">{t.review.peopleHint}</AppText>
             </View>
           </View>
+        )}
+        ListFooterComponent={(
+          <Panel style={{ marginTop: 4 }}>
+            <AppText variant="heading">{t.options.text}</AppText>
+            <ToggleRow label={t.options.keepExcerpts} hint={t.options.keepExcerptsHint} value={keepExcerpts} onChange={setKeepExcerpts} />
+            <ToggleRow label={t.options.keepSample} hint={t.options.keepSampleHint} value={keepSample} onChange={setKeepSample} />
+          </Panel>
         )}
         renderItem={({ item }) => (
           <PersonCard

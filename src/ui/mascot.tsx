@@ -4,13 +4,13 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { useColors } from './theme';
 
 /** O balão do ícone. */
-export function Mascot({ size = 120, ink }: { size?: number; ink?: string }) {
+export function Mascot({ size = 120, ink, color }: { size?: number; ink?: string; color?: string }) {
   const colors = useColors();
   const face = ink ?? '#17122B';
   return (
     <Svg width={size} height={size * 0.95} viewBox="170 200 684 646" accessible={false}>
       <Path
-        fill={colors.accent}
+        fill={color ?? colors.accent}
         d="M512 210C330 210 182 335 182 490C182 580 232 662 308 712L286 834L428 762C455 767 483 770 512 770C694 770 842 645 842 490C842 335 694 210 512 210Z"
       />
       <Circle cx={398} cy={430} r={42} fill={face} />

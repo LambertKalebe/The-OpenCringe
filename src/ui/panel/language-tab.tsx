@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import type { EventRow, TermItem } from '@/core/types';
+import type { EventRow, MarkKey, TermItem } from '@/core/types';
 import { t } from '@/strings';
 import { formatDateLong, formatInt, formatPercent } from '@/strings/format';
 
@@ -27,7 +27,7 @@ function PersonPicker({ rows, value, onChange }: { rows: PersonRow[]; value: num
   );
 }
 
-export function LanguageTab({ metrics, rows }: TabProps) {
+export function LanguageTab({ metrics, insights, rows }: TabProps) {
   const colors = useColors();
   const byMessages = ranked(rows, (p) => p.messages);
   const [person, setPerson] = useState(byMessages[0].look.id);
@@ -69,6 +69,9 @@ export function LanguageTab({ metrics, rows }: TabProps) {
         <PersonPicker rows={byMessages} value={current.look.id} onChange={setPerson} />
         {topEmojis.length ? <Bars key={person} label={t.cards.emojis.chart} dot={false} bigName items={terms(topEmojis)} /> : null}
       </Card>
+
+      {rows.length > 1 ? <Signature insights={insights} rows={rows} /> : null}
+      <Vocabulary insights={insights} rows={rows} />
 
       <Card
         title={t.cards.laughs.title}
@@ -127,6 +130,8 @@ export function LanguageTab({ metrics, rows }: TabProps) {
         {totalDeleted ? <Bars label={t.cards.deleted.chart} items={toBars(deleted, (p) => p.kinds.deleted, (p) => formatInt(p.kinds.deleted))} /> : null}
       </Card>
 
+      {insights.hasText ? <Quirks insights={insights} rows={rows} /> : null}
+
       <Card
         title={t.cards.longest.title}
         result={longest?.metrics.longest ? t.cards.longest.result(longest.name, formatDateLong(longest.metrics.longest.ts)) : t.cards.longest.none}
@@ -140,5 +145,59 @@ export function LanguageTab({ metrics, rows }: TabProps) {
         ) : null}
       </Card>
     </>
+  );
+}
+
+type Part = Pick<TabProps, 'insights' | 'rows'>;
+
+function Signature({ insights, rows }: Part) {
+  const colors = useColors();
+  const people = rows.map((row, i) => ({ row, words: insights.people[i].signature })).filter((p) => p.words.length).sort((a, b) => b.words[0].count - a.words[0].count).slice(0, 10);
+  return (
+    <Card title={t.extra.signature.title} result={people[0] ? t.extra.signature.result(people[0].row.name, people[0].words[0].term) : t.extra.signature.none} how={t.extra.signature.how}>
+      {people.map(({ row, words }) => (
+        <View key={row.look.id} accessible accessibilityLabel={`${row.name}: ${words.map((w) => w.term).join(', ')}`} style={{ gap: 6 }}>
+          <Legend items={[{ key: row.look.id, name: row.name, color: row.color }]} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {words.map((w) => (
+              <View key={w.term} style={{ backgroundColor: colors.raised, borderRadius: 14, borderBottomLeftRadius: 3, paddingHorizontal: 12, paddingVertical: 6 }}>
+                <AppText variant="small" style={{ fontWeight: '600' }}>{w.term}</AppText>
+              </View>
+            ))}
+          </View>
+        </View>
+      ))}
+    </Card>
+  );
+}
+
+function Vocabulary({ insights, rows }: Part) {
+  const people = rows.map((row, i) => ({ row, x: insights.people[i] })).filter((p) => p.x.uniqueWords > 0).sort((a, b) => b.x.uniqueWords - a.x.uniqueWords);
+  if (!people.length) return null;
+  return (
+    <Card title={t.extra.vocabulary.title} result={t.extra.vocabulary.result(people[0].row.name, people[0].x.uniqueWords)} how={t.extra.vocabulary.how}>
+      <Bars
+        label={t.extra.vocabulary.chart}
+        items={people.map(({ row, x }) => ({ key: row.look.id, name: row.name, color: row.color, value: x.uniqueWords, label: formatInt(x.uniqueWords), note: t.extra.vocabulary.chars(x.charsPerMessage) }))}
+      />
+    </Card>
+  );
+}
+
+const QUIRKS = ['swear', 'shout', 'dry', 'greeting', 'edited'] as const satisfies readonly MarkKey[];
+
+function Quirks({ insights, rows }: Part) {
+  const [mark, setMark] = useState<typeof QUIRKS[number]>('swear');
+  const items = rows
+    .map((row, i) => ({ row, n: insights.people[i].marks?.[mark] ?? 0 }))
+    .sort((a, b) => b.n - a.n)
+    .map(({ row, n }) => ({ key: row.look.id, name: row.name, color: row.color, value: n, label: formatInt(n), note: row.metrics.messages ? formatPercent(n / row.metrics.messages) : undefined }));
+  return (
+    <Card title={t.extra.marks.title} result={t.extra.marks.result} how={t.extra.marks.how}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 6 }}>
+        {QUIRKS.map((q) => <Chip key={q} label={t.extra.marks.labels[q]} selected={q === mark} onPress={() => setMark(q)} />)}
+      </View>
+      <Bars key={mark} label={t.extra.marks.labels[mark]} items={items} />
+    </Card>
   );
 }
