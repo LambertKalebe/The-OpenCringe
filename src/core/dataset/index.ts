@@ -12,6 +12,8 @@ export interface BuildOptions {
   /** nome final (ou original) de quem usa o app */
   me: string | null;
   unrecognizedLines: number;
+  /** para grupos em que só duas pessoas escreveram; com três ou mais, é sempre grupo */
+  isGroup?: boolean;
 }
 
 interface Bucket { month: number; a: number; words: Map<string, number>; emojis: Map<string, number> }
@@ -88,5 +90,9 @@ export function buildDataset(parsed: ParsedMessage[], opts: BuildOptions): Datas
   }
 
   const me = opts.me === null ? null : (ids.get(opts.me) ?? ids.get(finalName(opts.me)) ?? null);
-  return { participants, me, events, terms, calls, unrecognizedLines: opts.unrecognizedLines };
+  return {
+    participants, me, events, terms, calls,
+    isGroup: participants.length > 2 || opts.isGroup === true,
+    unrecognizedLines: opts.unrecognizedLines,
+  };
 }

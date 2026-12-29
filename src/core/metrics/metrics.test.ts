@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildDataset } from '../dataset';
+import { buildDataset, decodeDataset, encodeDataset } from '../dataset';
 import { DEFAULT_CRITERIA, type Criteria, type Dataset, type MessageKind, type ParsedMessage, type Period } from '../types';
 import { bandOf, computeMetrics, isValidCriteria, listMonths, normaliseWeights } from './index';
 import { scoreInterest, scoreSpeed } from './interest';
@@ -321,4 +321,18 @@ it('100 mil mensagens', () => {
   console.log(`buildDataset ${(t1 - t0).toFixed(0)} ms, computeMetrics ${(t2 - t1).toFixed(0)} ms, termos ${d.terms.length}`);
   expect(m.total).toBe(100_000);
   expect(t2 - t1).toBeLessThan(1000);
+});
+
+it('grupo em que só duas pessoas escreveram não tem índice de interesse', () => {
+  const list: ParsedMessage[] = ['Ana', 'Beto'].map((author, i) => ({ ts: Date.UTC(2024, 0, 1, 10, i), author, kind: 'text', text: 'oi?' }));
+  const dataset = decodeDataset(encodeDataset(buildDataset(list, { merge: {}, me: null, unrecognizedLines: 0, isGroup: true })));
+  const m = computeMetrics(dataset, { criteria: DEFAULT_CRITERIA, stopwords: { added: [], removed: [] }, period: null });
+  expect(m.isGroup).toBe(true);
+  expect(m.people.map((p) => [p.interest, p.doubles, p.unanswered])).toEqual([[null, null, null], [null, null, null]]);
+});
+
+it('abre análises salvas antes do campo de grupo', () => {
+  const saved = JSON.parse(encodeDataset(build([{ ts: 0, author: 'Ana', kind: 'text', text: 'oi' }])));
+  delete saved.g;
+  expect(decodeDataset(JSON.stringify(saved)).isGroup).toBe(false);
 });

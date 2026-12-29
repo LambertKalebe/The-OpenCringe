@@ -254,3 +254,12 @@ describe('autores e pedaços', () => {
     expect(performance.now() - begin).toBeLessThan(3000);
   });
 });
+
+describe('aviso de grupo', () => {
+  const chat = (notice: string) => parseChat(`05/03/2024 14:00 - ${notice}\n05/03/2024 14:02 - Ana: oi\n05/03/2024 14:03 - Beto: oi`);
+  it.each(['Ana criou o grupo "Trilha"', 'Ana adicionou Caio', 'Caio saiu', 'Ana mudou a imagem do grupo', 'As mensagens deste grupo são protegidas com criptografia de ponta a ponta.'])(
+    'reconhece "%s"', (notice) => expect(chat(notice).groupNotice).toBe(true));
+  it.each(['As mensagens e as chamadas são protegidas com a criptografia de ponta a ponta.', 'Ana mudou o número de telefone', 'O código de segurança de Ana mudou.', 'Ana ativou as mensagens temporárias'])(
+    'não confunde "%s"', (notice) => expect(chat(notice).groupNotice).toBe(false));
+  it('ignora a frase escrita por uma pessoa', () => expect(chat('x').groupNotice || parseChat('05/03/2024 14:02 - Ana: Caio saiu').groupNotice).toBe(false));
+});

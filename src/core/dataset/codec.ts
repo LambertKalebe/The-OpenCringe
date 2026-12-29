@@ -15,6 +15,8 @@ interface Encoded {
   v: number;
   p: [number, string][];
   me: number | null;
+  /** 1 = grupo; ausente nas análises salvas antes de este campo existir */
+  g?: 0 | 1;
   calls: number;
   bad: number;
   /** unidade dos horários em ms */
@@ -36,7 +38,7 @@ export function encodeDataset(d: Dataset): string {
   const out: Encoded = {
     v: DATASET_VERSION,
     p: d.participants.map((p) => [p.id, p.name]),
-    me: d.me, calls: d.calls, bad: d.unrecognizedLines,
+    me: d.me, g: d.isGroup ? 1 : 0, calls: d.calls, bad: d.unrecognizedLines,
     u, t: [], a: [], k: [], w: [], c: [], l: [], f: [], terms: [],
   };
   let prev = 0;
@@ -96,6 +98,7 @@ export function decodeDataset(s: string): Dataset {
   });
   const lastPerson = participants.length - 1;
   if (o.me !== null && !isInt(o.me, 0, lastPerson)) fail('me');
+  if (o.g !== undefined && o.g !== 0 && o.g !== 1) fail('grupo');
   if (!isInt(o.calls, 0)) fail('calls');
   if (!isInt(o.bad, 0)) fail('unrecognizedLines');
   if (o.u !== 1 && o.u !== 1000) fail('unidade');
@@ -137,7 +140,7 @@ export function decodeDataset(s: string): Dataset {
   }
 
   return {
-    participants, me: o.me as number | null, events, terms,
+    participants, me: o.me as number | null, isGroup: participants.length > 2 || o.g === 1, events, terms,
     calls: o.calls, unrecognizedLines: o.bad,
   };
 }

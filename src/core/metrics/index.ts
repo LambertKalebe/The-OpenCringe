@@ -224,7 +224,7 @@ function rankTerms(dataset: Dataset, stopwords: StopwordPrefs, period: Period | 
 export function computeMetrics(dataset: Dataset, opts: MetricsOptions): Metrics {
   const { events, participants } = dataset;
   const { criteria, period } = opts;
-  const isGroup = participants.length > 2;
+  const { isGroup } = dataset;
   const inPeriod = periodFilter(period);
   const tallies = participants.map(newTally);
 

@@ -35,6 +35,8 @@ export interface ParseResult {
   dateOrder: DateOrder;
   /** true quando nada no arquivo decide entre dia/mês e mês/dia */
   dateAmbiguous: boolean;
+  /** true quando há um aviso que só existe em grupo; false não garante que seja uma conversa a dois */
+  groupNotice: boolean;
   /** linhas não vazias que não foram entendidas (antes do primeiro cabeçalho ou com data impossível) */
   unrecognizedLines: number;
 }
@@ -63,6 +65,8 @@ export interface Dataset {
   participants: Participant[];
   /** participants[me], ou null */
   me: number | null;
+  /** grupo, mesmo que só duas pessoas tenham escrito */
+  isGroup: boolean;
   /** em ordem de tempo; empates mantêm a ordem do arquivo */
   events: EventRow[];
   terms: TermCount[];

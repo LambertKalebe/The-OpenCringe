@@ -7,7 +7,7 @@ import { useImport, type ReadResult } from '@/store/import-flow';
 import { useStore } from '@/store/provider';
 import { t } from '@/strings';
 import { formatDate, joinNames } from '@/strings/format';
-import { Button, Chip, Field, Panel, Radio } from '@/ui/controls';
+import { Button, Chip, Field, Panel, Radio, ToggleRow } from '@/ui/controls';
 import { Dialog, Sheet } from '@/ui/dialog';
 import { Loading, Screen, useGoBack } from '@/ui/screen';
 import { AppText } from '@/ui/text';
@@ -30,6 +30,7 @@ function ReviewForm({ result, rereading, rereadFailed }: { result: ReadResult; r
   const [me, setMe] = useState<string | null>(null);
   const [merge, setMerge] = useState<Record<string, string>>({});
   const [merging, setMerging] = useState<string | null>(null);
+  const [isGroup, setIsGroup] = useState(result.groupNotice);
   const [mode, setMode] = useState<'update' | 'new'>('update');
   const [dialog, setDialog] = useState<'discard' | 'replace' | null>(null);
   const [saving, setSaving] = useState(false);
@@ -88,7 +89,7 @@ function ReviewForm({ result, rereading, rereadFailed }: { result: ReadResult; r
     // Deixa o aviso de "montando" aparecer antes do trabalho pesado.
     await new Promise((resolve) => setTimeout(resolve, 50));
     try {
-      const dataset = buildDataset(messages, { merge, me, unrecognizedLines: result.unrecognizedLines });
+      const dataset = buildDataset(messages, { merge, me, isGroup, unrecognizedLines: result.unrecognizedLines });
       let id: number;
       if (same && mode === 'update') {
         id = same.id;
@@ -153,6 +154,11 @@ function ReviewForm({ result, rereading, rereadFailed }: { result: ReadResult; r
                     : rereading ? t.importing.reading
                       : range ? t.review.dateRange(formatDate(range.from), formatDate(range.to)) : t.review.dateHint}
                 </AppText>
+              </Panel>
+            ) : null}
+            {people.length === 2 ? (
+              <Panel style={{ paddingVertical: 10 }}>
+                <ToggleRow label={t.review.isGroup} hint={t.review.isGroupHint} value={isGroup} onChange={setIsGroup} />
               </Panel>
             ) : null}
             <View style={{ marginTop: 4 }}>

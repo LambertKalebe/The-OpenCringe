@@ -123,6 +123,8 @@ export const ptBR = {
     dateMDY: 'Mês/dia',
     dateRange: (from: string, to: string) => `Com essa ordem, a conversa vai de ${from} a ${to}.`,
     dateHint: 'Trocar a ordem lê o arquivo de novo.',
+    isGroup: 'É um grupo',
+    isGroupHint: 'Marque se há mais gente que não escreveu. Grupos não têm índice de interesse.',
     peopleTitle: 'Quem participa',
     peopleHint: 'Toque em quem é você, se quiser. Se alguém aparece com dois nomes, use Juntar.',
     isMe: 'Sou eu',

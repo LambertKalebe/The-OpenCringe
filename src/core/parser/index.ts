@@ -2,7 +2,7 @@ import type { DateOrder, ParsedMessage, ParseResult } from '../types';
 import { classifyBody, startsMarked, stripMarks } from './classify';
 import { decideOrder, toTimestamp, type DateFields } from './dates';
 import { scanHeader } from './header';
-import { isNotice, NOTICES_WITH_FREE_TEXT, phraseKind } from './phrases';
+import { isGroupNotice, isNotice, NOTICES_WITH_FREE_TEXT, phraseKind } from './phrases';
 
 export interface ParserOptions { dateOrder?: DateOrder }
 
@@ -148,6 +148,7 @@ export function createChatParser(opts: ParserOptions = {}): ChatParser {
       authors: Array.from(totals, ([name, count]) => ({ name, messages: count })),
       dateOrder: order,
       dateAmbiguous: ambiguous && kept.length > 0,
+      groupNotice: kept.some((m) => m.kind === 'system' && isGroupNotice(m.text)),
       unrecognizedLines,
     };
     return result;

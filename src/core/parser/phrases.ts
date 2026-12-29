@@ -113,6 +113,8 @@ const GROUP_NOTICES: RegExp[] = [
   /^.{1,100} (?:pediu para entrar|requested to join|ativou a aprovação|turned on admin approval|turned off admin approval)/i,
 ];
 
+const GROUP_ENCRYPTION = /^(?:as )?(?:mensagens|messages) .*(?:n?este grupo|deste grupo|this group)/i;
+
 const NOTICES = [...NOTICES_WITH_FREE_TEXT, ...CONTACT_NOTICES, ...GROUP_NOTICES];
 
 const MAX_PHRASE = 80;
@@ -139,4 +141,12 @@ export function isEditedMark(text: string): boolean {
 export function isNotice(text: string): boolean {
   const line = text.slice(0, 600).replace(/\s+/g, ' ').trim();
   return NOTICES.some((re) => re.test(line));
+}
+
+/** Avisos de contato vêm primeiro: "Ana mudou o número" também existe numa conversa a dois. */
+export function isGroupNotice(text: string): boolean {
+  const line = text.slice(0, 600).replace(/\s+/g, ' ').trim();
+  if (GROUP_ENCRYPTION.test(line)) return true;
+  if (CONTACT_NOTICES.some((re) => re.test(line))) return false;
+  return NOTICES_WITH_FREE_TEXT.some((re) => re.test(line)) || GROUP_NOTICES.some((re) => re.test(line));
 }
