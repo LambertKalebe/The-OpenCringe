@@ -5,7 +5,6 @@ Android, zip, SQLite, imagem do card, limpeza do cache e exclusão de dados.
 """
 import base64, datetime, os, random, re, struct, subprocess, sys, tempfile, time, zipfile
 import xml.etree.ElementTree as ET
-from urllib.parse import quote
 
 PKG = 'io.github.lambertkalebe.opencringe'
 DATA = f'/data/data/{PKG}'
@@ -125,8 +124,13 @@ def send(path, mime):
     """Compartilha um arquivo como outro app faria, por um content:// com permissão de leitura."""
     name = os.path.basename(path)
     adb('push', path, f'/sdcard/Download/{name}')
-    uri = 'content://com.android.externalstorage.documents/document/' + quote(f'primary:Download/{name}', safe='')
-    print(sh(f"am start -W -a android.intent.action.SEND -t {mime} -d '{uri}' --eu android.intent.extra.STREAM '{uri}' "
+    sh('content call --uri content://media --method scan_volume --arg external_primary', check=False)
+    rows = sh('content query --uri content://media/external/file --projection _id:_display_name')
+    ids = [re.search(r'_id=(\d+)', r).group(1) for r in rows.splitlines() if f'_display_name={name}' in r]
+    check(bool(ids), f'{name} está no aparelho')
+    uri = f'content://media/external/file/{ids[-1]}'
+    # Como "shell": o Android não deixa o root repassar permissão de leitura.
+    print(sh(f'su shell am start -W -a android.intent.action.SEND -t {mime} -d {uri} --eu android.intent.extra.STREAM {uri} '
              f'--grant-read-uri-permission -n {PKG}/.MainActivity'), flush=True)
 
 
