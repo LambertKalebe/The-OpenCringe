@@ -3,8 +3,9 @@
 Usa conversas inventadas. Confere o que o navegador não cobre: compartilhamento do
 Android, zip, SQLite, imagem do card, limpeza do cache e exclusão de dados.
 """
-import base64, datetime, glob, os, random, re, struct, subprocess, sys, tempfile, time, zipfile
+import base64, datetime, os, random, re, struct, subprocess, sys, tempfile, time, zipfile
 import xml.etree.ElementTree as ET
+from urllib.parse import quote
 
 PKG = 'io.github.lambertkalebe.opencringe'
 DATA = f'/data/data/{PKG}'
@@ -57,7 +58,7 @@ def wait(label, seconds=60, exact=False):
     print([n[:2] for n in nodes() if n[0] or n[1]])
     pids = {m.group(1) for m in re.finditer(rf'Start proc (\d+):{PKG}', adb('logcat', '-d'))}
     print('processos do app:', pids)
-    log = [l for l in adb('logcat', '-b', 'all', '-d').splitlines() if 'uiautomator' not in l]
+    log = [l for l in adb('logcat', '-b', 'all', '-d').splitlines() if 'uiautomator' not in l and 'Accessibility' not in l and 'jni_lib' not in l]
     mine = [l for l in log if PKG in l or (l.split()[2:3] and l.split()[2] in pids)]
     print('\n'.join(mine[:60] + ['...'] + mine[-60:]))
     blocks = adb('logcat', '-b', 'crash', '-d').split('*** *** ***')
@@ -117,12 +118,8 @@ def send(path, mime):
     """Compartilha um arquivo como outro app faria, por um content:// com permissão de leitura."""
     name = os.path.basename(path)
     adb('push', path, f'/sdcard/Download/{name}')
-    sh('content call --uri content://media --method scan_volume --arg external_primary', check=False)
-    rows = sh('content query --uri content://media/external/file --projection _id:_display_name')
-    found = [re.search(r'_id=(\d+)', r).group(1) for r in rows.splitlines() if f'_display_name={name}' in r]
-    check(bool(found), f'{name} está no aparelho')
-    uri = f'content://media/external/file/{found[-1]}'
-    print(sh(f'am start -W -a android.intent.action.SEND -t {mime} -d {uri} --eu android.intent.extra.STREAM {uri} '
+    uri = 'content://com.android.externalstorage.documents/document/' + quote(f'primary:Download/{name}', safe='')
+    print(sh(f"am start -W -a android.intent.action.SEND -t {mime} -d '{uri}' --eu android.intent.extra.STREAM '{uri}' "
              f'--grant-read-uri-permission -n {PKG}/.MainActivity'), flush=True)
 
 
