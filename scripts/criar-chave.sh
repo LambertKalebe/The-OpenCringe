@@ -25,17 +25,15 @@ trap 'rm -rf "$TMP"' EXIT
 if ! command -v gh >/dev/null; then
   [ "$(uname -s)" = Linux ] || erro "instale o GitHub CLI: https://cli.github.com"
   case "$(uname -m)" in
-    x86_64) arch=amd64 ;;
-    aarch64 | arm64) arch=arm64 ;;
+    x86_64) arch=amd64 soma=a757f1ba6db18f4de8cbadb244843a5f89bc75b5e7c6fc127d2bd77fbd12ed62 ;;
+    aarch64 | arm64) arch=arm64 soma=705a23b70b0f1b7ba4c302fdcef392ce3edaacfa7ce8e85e4d93d72ea800a538 ;;
     *) erro "instale o GitHub CLI: https://cli.github.com" ;;
   esac
   echo "Baixando o GitHub CLI..."
-  base=https://github.com/cli/cli/releases
-  tag=$(curl -fsSLo /dev/null -w '%{url_effective}' "$base/latest" | sed 's#.*/##')
-  arquivo="gh_${tag#v}_linux_$arch.tar.gz"
-  curl -fsSL "$base/download/$tag/$arquivo" -o "$TMP/$arquivo"
-  curl -fsSL "$base/download/$tag/gh_${tag#v}_checksums.txt" -o "$TMP/soma.txt"
-  (cd "$TMP" && grep " $arquivo\$" soma.txt | sha256sum -c --quiet -) || erro "o download do GitHub CLI veio corrompido."
+  versao=2.94.0
+  arquivo="gh_${versao}_linux_$arch.tar.gz"
+  curl -fsSL "https://github.com/cli/cli/releases/download/v$versao/$arquivo" -o "$TMP/$arquivo"
+  echo "$soma  $TMP/$arquivo" | sha256sum -c --quiet - || erro "o download do GitHub CLI veio corrompido."
   tar -xzf "$TMP/$arquivo" -C "$TMP"
   PATH="$TMP/${arquivo%.tar.gz}/bin:$PATH"
 fi
