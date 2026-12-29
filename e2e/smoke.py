@@ -55,9 +55,13 @@ def wait(label, seconds=60, exact=False):
         time.sleep(1)
     shot('falha')
     print([n[:2] for n in nodes() if n[0] or n[1]])
-    print(adb('logcat', '-b', 'crash', '-d')[-6000:])
-    log = adb('logcat', '-d').splitlines()
-    print('\n'.join([l for l in log if re.search('opencringe|AndroidRuntime|ReactNative|DEBUG|SoLoader|Expo', l)][-120:]))
+    pids = {m.group(1) for m in re.finditer(rf'Start proc (\d+):{PKG}', adb('logcat', '-d'))}
+    print('processos do app:', pids)
+    log = [l for l in adb('logcat', '-b', 'all', '-d').splitlines() if 'uiautomator' not in l]
+    mine = [l for l in log if PKG in l or (l.split()[2:3] and l.split()[2] in pids)]
+    print('\n'.join(mine[:60] + ['...'] + mine[-60:]))
+    blocks = adb('logcat', '-b', 'crash', '-d').split('*** *** ***')
+    print('\n'.join(b[:5000] for b in blocks if PKG in b))
     raise SystemExit(f'FALHA: não apareceu {label!r}')
 
 
