@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -30,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     outputs:
-      signing: ${{ steps.key.outputs.signing }}
+      version: ${{ steps.info.outputs.version }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -43,28 +44,13 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v6
       - run: npm ci
-      - name: Preparar a chave de assinatura
-        id: key
-        env:
-          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
-        run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            echo "RELEASE_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-            echo "signing=definitiva" >> "$GITHUB_OUTPUT"
-          else
-            echo "signing=teste" >> "$GITHUB_OUTPUT"
-          fi
       - name: Gerar o projeto Android
         env:
           VERSION_CODE: ${{ github.run_number }}
+          APP_VARIANT: ${{ github.event_name == 'pull_request' && 'teste' || '' }}
         run: npx expo prebuild --platform android --no-install
       - name: Compilar
         working-directory: android
-        env:
-          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew assembleRelease --no-daemon
       - name: Conferir que o APK não pede internet
         run: |
@@ -78,6 +64,8 @@ jobs:
           ls -lh "$apk"
           test "$(stat -c %s "$apk")" -le $((80 * 1024 * 1024))
           cp "$apk" opencringe.apk
+      - id: info
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         with:
           name: apk
@@ -95,7 +83,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: emulador.apk
-          key: apk-x86_64-${{ hashFiles('src/**', 'assets/**', 'plugins/**', 'app.config.ts', 'package-lock.json') }}
+          key: apk-x86_64-${{ hashFiles('src/**', 'assets/**', 'app.config.ts', 'package-lock.json') }}
       - uses: actions/setup-node@v7
         if: steps.cache.outputs.cache-hit != 'true'
         with:
@@ -146,10 +134,11 @@ jobs:
           path: telas
           if-no-files-found: ignore
 
-  publicar:
+  # O Gradle assina tudo com a chave pública de teste. A definitiva só existe aqui.
+  teste:
     needs: [testes, apk, emulador]
     # PRs de forks não publicam nada.
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -157,23 +146,67 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: apk
-      - name: Publicar em Releases
+      - name: Publicar o APK de teste
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          SIGNING: ${{ needs.apk.outputs.signing }}
+          TAG: teste-pr-${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          nota="Baixe o arquivo .apk abaixo e abra no celular. Assinado com a chave: $SIGNING."
-          if [ "$SIGNING" = teste ]; then
-            nota="$nota Esta é uma versão de teste: a chave é pública e uma versão futura pode exigir desinstalar esta."
-          fi
-          if [ -n "$PR" ]; then
-            tag="teste-pr-$PR"
-            gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
-            gh release create "$tag" opencringe.apk --prerelease --target "$SHA" --title "Teste do PR $PR (build $GITHUB_RUN_NUMBER)" --notes "$nota"
+          mv opencringe.apk opencringe-teste.apk
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" opencringe-teste.apk --prerelease --target "$SHA" \
+            --title "Teste do PR ${TAG#teste-pr-} (build $GITHUB_RUN_NUMBER)" \
+            --notes "Versão de teste. Aparece no celular como \"OpenCringe Teste\", separada da oficial."
+
+  oficial:
+    needs: [testes, apk, emulador]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # O ambiente guarda a chave e só aceita a branch main. Veja scripts/criar-chave.sh.
+    environment: publicacao
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ needs.apk.outputs.version }}
+    steps:
+      - name: Ver se há o que publicar
+        id: check
+        env:
+          KEYSTORE: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then
+            echo "::notice::Sem a chave definitiva, nada foi publicado. Rode scripts/criar-chave.sh."
+          elif gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::notice::$TAG já foi publicada. Para publicar outra, mude a versão."
           else
-            extra=(); [ "$SIGNING" = teste ] && extra=(--prerelease)
-            gh release create "build-$GITHUB_RUN_NUMBER" opencringe.apk "${extra[@]}" --target "$SHA" --title "OpenCringe build $GITHUB_RUN_NUMBER" --notes "$nota"
+            echo "publicar=sim" >> "$GITHUB_OUTPUT"
           fi
+      - uses: actions/download-artifact@v8
+        if: steps.check.outputs.publicar
+        with:
+          name: apk
+      - name: Assinar e publicar
+        if: steps.check.outputs.publicar
+        env:
+          KEYSTORE: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+        run: |
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          trap 'rm -f "$RUNNER_TEMP/chave.jks"' EXIT
+          base64 -d <<< "$KEYSTORE" > "$RUNNER_TEMP/chave.jks"
+          "$apksigner" sign --ks "$RUNNER_TEMP/chave.jks" --ks-key-alias opencringe \
+            --ks-pass env:STORE_PASSWORD opencringe.apk
+          "$apksigner" verify --print-certs opencringe.apk | tee certificado.txt
+          if grep -q 'CN=Android Debug' certificado.txt; then
+            echo "::error::O APK ainda está com a chave de teste."; exit 1
+          fi
+          digital=$(sed -n 's/.*certificate SHA-256 digest: //p' certificado.txt | head -1)
+          test -n "$digital"
+          printf '%s\n' \
+            "Baixe o \`opencringe.apk\` abaixo e abra no celular (Android 7 ou mais recente)." "" \
+            "Se você tem o APK de teste anterior à 1.0, desinstale-o antes." "" \
+            "Impressão digital do certificado (SHA-256): \`$digital\`" > notas.md
+          gh release create "$TAG" opencringe.apk --target "$GITHUB_SHA" --title "OpenCringe ${TAG#v}" --notes-file notas.md

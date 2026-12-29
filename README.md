@@ -6,11 +6,11 @@ App Android gratuito e de código aberto que lê uma conversa exportada do Whats
 - O texto das mensagens não é salvo, só datas, tipos e contagens.
 - Todas as regras de cálculo são abertas e aparecem no app.
 
-> Em desenvolvimento. O nome é provisório.
+> O nome é provisório.
 
 ## Instalar
 
-Baixe o `.apk` mais recente em [Releases](https://github.com/LambertKalebe/The-OpenCringe/releases) e abra no celular. O Android vai pedir para permitir a instalação de apps dessa origem.
+Baixe o `opencringe.apk` da versão mais recente em [Releases](https://github.com/LambertKalebe/The-OpenCringe/releases) e abra no celular. O Android vai pedir para permitir a instalação de apps dessa origem.
 
 ## Desenvolver
 
@@ -28,9 +28,17 @@ ALLOW_INTERNET=1 npx expo run:android
 
 Nunca coloque uma conversa real no repositório. Use só exemplos inventados nos testes.
 
-## Chave de assinatura
+## Publicar
 
-Sem configuração, o APK usa a chave pública de teste do Expo. Para a chave definitiva, cadastre nos Secrets do repositório: `RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` e `RELEASE_KEY_PASSWORD`. Trocar de chave obriga a desinstalar a versão anterior.
+Cada PR gera um APK de teste, que aparece no celular como "OpenCringe Teste". A versão oficial sai da branch `main` quando o número em `package.json` e `app.config.ts` muda.
+
+A chave definitiva fica no ambiente `publicacao` do GitHub, que só aceita a `main`. O dono do repositório a cria uma única vez:
+
+```sh
+bash scripts/criar-chave.sh
+```
+
+O script guarda a chave no GitHub e gera uma cópia de segurança. Sem essa cópia, não há como atualizar o app se a chave se perder.
 
 ## Licença
 
