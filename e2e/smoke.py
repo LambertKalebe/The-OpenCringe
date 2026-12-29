@@ -55,7 +55,9 @@ def wait(label, seconds=60, exact=False):
         time.sleep(1)
     shot('falha')
     print([n[:2] for n in nodes() if n[0] or n[1]])
-    print(adb('logcat', '-d', '-t', '300', '*:E'))
+    print(adb('logcat', '-b', 'crash', '-d')[-6000:])
+    log = adb('logcat', '-d').splitlines()
+    print('\n'.join([l for l in log if re.search('opencringe|AndroidRuntime|ReactNative|DEBUG|SoLoader|Expo', l)][-120:]))
     raise SystemExit(f'FALHA: não apareceu {label!r}')
 
 
@@ -133,8 +135,8 @@ def main():
     print(adb('install', '-r', '--abi', 'arm64-v8a', apk))
     adb('logcat', '-c')
 
-    sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1')
-    wait('Começar', 120)
+    print(sh(f'am start -W -n {PKG}/.MainActivity'))
+    wait('Começar', 90)
     shot('boas-vindas')
     tap('Começar', exact=True)
     wait('Nenhuma conversa por aqui')
