@@ -332,6 +332,7 @@ export const ptMore = {
     answerCopied: 'Resposta copiada.',
     notSaved: 'A resposta apareceu, mas não foi possível guardá-la.',
     saved: 'Respostas guardadas',
+    staleReport: 'Feita antes da última atualização desta conversa.',
     removeReport: 'Apagar resposta',
     removeReportTitle: 'Apagar esta resposta?',
     removeReportBody: 'Ela some deste aparelho. O serviço de IA pode ter a própria cópia.',

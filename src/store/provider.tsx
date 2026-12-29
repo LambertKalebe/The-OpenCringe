@@ -17,7 +17,7 @@ interface StoreContext {
   updateSettings(patch: Partial<Settings>): Promise<void>;
   /** a última análise aberta fica na memória, com a mesma identidade entre telas */
   load(id: number): Promise<LoadedAnalysis | null>;
-  save(title: string, dataset: Dataset, createdAt?: number): Promise<number>;
+  save(title: string, dataset: Dataset, dates?: { createdAt: number; updatedAt: number }): Promise<number>;
   replace(id: number, dataset: Dataset): Promise<void>;
   rename(id: number, title: string): Promise<void>;
   remove(id: number): Promise<void>;
@@ -93,8 +93,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         opened.current = found;
         return found;
       },
-      async save(title, dataset, createdAt) {
-        const id = await store.save({ title, dataset, createdAt });
+      async save(title, dataset, dates) {
+        const id = await store.save({ title, dataset, ...dates });
         await refresh();
         return id;
       },

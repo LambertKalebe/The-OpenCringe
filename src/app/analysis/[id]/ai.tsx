@@ -221,7 +221,7 @@ function Assistant({ summary, dataset, metrics, insights, period }: LoadedAnalys
       {saved.length ? (
         <Panel style={{ gap: 4 }}>
           <AppText variant="heading">{t.ai.saved}</AppText>
-          {saved.map((r) => <SavedReport key={r.id} report={r} onRemove={() => setRemoving(r)} onCopy={() => { void copy(r.text, t.ai.answerCopied); }} />)}
+          {saved.map((r) => <SavedReport key={r.id} stale={r.createdAt < summary.updatedAt} report={r} onRemove={() => setRemoving(r)} onCopy={() => { void copy(r.text, t.ai.answerCopied); }} />)}
         </Panel>
       ) : null}
       {removing ? (
@@ -250,7 +250,7 @@ function Preview({ text }: { text: string }) {
   );
 }
 
-function SavedReport({ report, onRemove, onCopy }: { report: Report; onRemove(): void; onCopy(): void }) {
+function SavedReport({ report, stale, onRemove, onCopy }: { report: Report; /** Feita com uma versão anterior da conversa. */ stale: boolean; onRemove(): void; onCopy(): void }) {
   const [open, setOpen] = useState(false);
   const title = report.question || t.ai.tasks[report.task] || t.ai.answer;
   return (
@@ -258,6 +258,7 @@ function SavedReport({ report, onRemove, onCopy }: { report: Report; onRemove():
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ minHeight: 56, justifyContent: 'center' }}>
         <AppText variant="strong" numberOfLines={2}>{title}</AppText>
         <AppText variant="small" tone="muted">{formatLocalDate(report.createdAt)} · {report.model}</AppText>
+        {stale ? <AppText variant="small" tone="accentText">{t.ai.staleReport}</AppText> : null}
       </Pressable>
       {open ? (
         <View style={{ gap: 8, paddingBottom: 12 }}>

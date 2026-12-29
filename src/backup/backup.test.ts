@@ -13,12 +13,12 @@ const report = { createdAt: 5, task: 'ask' as const, question: 'oi?', model: 'm'
 describe('backup', () => {
   it('ida e volta, sem levar bloqueio nem widget', () => {
     const settings = { ...DEFAULT_SETTINGS, lock: true, widgetAnalysis: 3, language: 'en' as const, disabledRules: ['cold' as const] };
-    const back = readBackup(writeBackup({ settings, items: [{ title: 'Ana', createdAt: 1, dataset, reports: [report] }] }));
-    expect(back.items).toEqual([{ title: 'Ana', createdAt: 1, dataset, reports: [report] }]);
+    const back = readBackup(writeBackup({ settings, items: [{ title: 'Ana', createdAt: 1, updatedAt: 2, dataset, reports: [report] }] }));
+    expect(back.items).toEqual([{ title: 'Ana', createdAt: 1, updatedAt: 2, dataset, reports: [report] }]);
     expect(back.settings).toMatchObject({ lock: false, widgetAnalysis: null, language: 'en', disabledRules: ['cold'] });
   });
   it('recusa outros arquivos e dados estragados', () => {
-    const good = JSON.parse(writeBackup({ settings: DEFAULT_SETTINGS, items: [{ title: 'x', createdAt: 1, dataset, reports: [] }] }));
+    const good = JSON.parse(writeBackup({ settings: DEFAULT_SETTINGS, items: [{ title: 'x', createdAt: 1, updatedAt: 2, dataset, reports: [] }] }));
     for (const bad of ['{}', 'texto', JSON.stringify({ ...good, app: 'x' }), JSON.stringify({ ...good, items: [{ title: 'x', data: '{}' }] })]) {
       expect(() => readBackup(bad)).toThrow();
     }

@@ -7,7 +7,7 @@ const APP = 'opencringe-backup';
 const VERSION = 1;
 
 export type BackupReport = Omit<Report, 'id' | 'analysisId'>;
-export interface BackupItem { title: string; createdAt: number; dataset: Dataset; reports: BackupReport[] }
+export interface BackupItem { title: string; createdAt: number; updatedAt: number; dataset: Dataset; reports: BackupReport[] }
 export interface Backup { settings: Settings; items: BackupItem[] }
 
 /** Nunca leva a chave da IA, que nem passa por aqui. */
@@ -15,7 +15,7 @@ export function writeBackup({ settings, items }: Backup): string {
   return JSON.stringify({
     app: APP, v: VERSION,
     settings: Object.fromEntries(settingsToRows(settings)),
-    items: items.map((i) => ({ title: i.title, createdAt: i.createdAt, data: encodeDataset(i.dataset), reports: i.reports })),
+    items: items.map((i) => ({ title: i.title, createdAt: i.createdAt, updatedAt: i.updatedAt, data: encodeDataset(i.dataset), reports: i.reports })),
   });
 }
 
@@ -36,6 +36,7 @@ export function readBackup(text: string): Backup {
       return {
         title: item.title.slice(0, 80) || '?',
         createdAt: Number.isSafeInteger(item.createdAt) ? (item.createdAt as number) : Date.now(),
+        updatedAt: Number.isSafeInteger(item.updatedAt) ? (item.updatedAt as number) : Date.now(),
         dataset: decodeDataset(item.data),
         reports: reports.map((r: unknown): BackupReport => {
           if (!isRecord(r) || typeof r.text !== 'string') throw new Error('Relatório inválido no backup');

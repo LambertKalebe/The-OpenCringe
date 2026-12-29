@@ -61,7 +61,7 @@ export interface AnalysisStore {
   /** mais recente primeiro */
   list(): Promise<AnalysisSummary[]>;
   get(id: number): Promise<{ summary: AnalysisSummary; dataset: Dataset } | null>;
-  save(input: { title: string; dataset: Dataset; createdAt?: number }): Promise<number>;
+  save(input: { title: string; dataset: Dataset; createdAt?: number; updatedAt?: number }): Promise<number>;
   replace(id: number, dataset: Dataset): Promise<void>;
   rename(id: number, title: string): Promise<void>;
   remove(id: number): Promise<void>;

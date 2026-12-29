@@ -118,7 +118,7 @@ export async function openStore(): Promise<AnalysisStore> {
       return row ? { summary: toSummary(row), dataset: decodeDataset(row.data) } : null;
     },
 
-    save({ title, dataset, createdAt }) {
+    save({ title, dataset, createdAt, updatedAt }) {
       const { names, total, range } = describe(dataset);
       const data = encodeDataset(dataset);
       const now = Date.now();
@@ -127,7 +127,7 @@ export async function openStore(): Promise<AnalysisStore> {
         await db.withTransactionAsync(async () => {
           const result = await db.runAsync(
             'INSERT INTO analyses (title, created_at, updated_at, names, total, range_from, range_to) VALUES (?, ?, ?, ?, ?, ?, ?)',
-            title, createdAt ?? now, now, JSON.stringify(names), total, range?.from ?? null, range?.to ?? null,
+            title, createdAt ?? now, updatedAt ?? now, JSON.stringify(names), total, range?.from ?? null, range?.to ?? null,
           );
           id = result.lastInsertRowId;
           await db.runAsync('INSERT INTO datasets (analysis_id, data) VALUES (?, ?)', id, data);

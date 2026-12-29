@@ -118,11 +118,11 @@ export function BackupPanel({ onRestored }: { onRestored(criteria: Criteria): vo
     setNotice(null);
     try {
       const items: BackupItem[] = [];
-      for (const { id, title, createdAt } of analyses) {
+      for (const { id, title, createdAt, updatedAt } of analyses) {
         const found = await load(id);
         if (!found) continue;
         const list = await reports(id);
-        items.push({ title, createdAt, dataset: found.dataset, reports: list.map(({ createdAt: at, task, question, model, text }) => ({ createdAt: at, task, question, model, text })) });
+        items.push({ title, createdAt, updatedAt, dataset: found.dataset, reports: list.map(({ createdAt: at, task, question, model, text }) => ({ createdAt: at, task, question, model, text })) });
       }
       await shareText('opencringe-backup.json', writeBackup({ settings, items }), 'application/json');
       setNotice({ text: t.backup.created, bad: false });
@@ -148,7 +148,7 @@ export function BackupPanel({ onRestored }: { onRestored(criteria: Criteria): vo
     try {
       // Do mais antigo ao mais novo, para a lista ficar na mesma ordem.
       for (const item of [...backup.items].reverse()) {
-        const id = await save(item.title, item.dataset, item.createdAt);
+        const id = await save(item.title, item.dataset, { createdAt: item.createdAt, updatedAt: item.updatedAt });
         done++;
         for (const report of item.reports) await saveReport({ ...report, analysisId: id });
       }

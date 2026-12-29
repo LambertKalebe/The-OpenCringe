@@ -324,6 +324,7 @@ export const enMore: typeof ptMore = {
     answerCopied: 'Answer copied.',
     notSaved: 'The answer arrived, but it could not be saved.',
     saved: 'Saved answers',
+    staleReport: 'Written before the last update of this chat.',
     removeReport: 'Delete answer',
     removeReportTitle: 'Delete this answer?',
     removeReportBody: 'It disappears from this device. The AI service may have its own copy.',

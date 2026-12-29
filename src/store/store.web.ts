@@ -18,10 +18,10 @@ export async function openStore(): Promise<AnalysisStore> {
       const row = rows.get(id);
       return row ? { summary: row.summary, dataset: decodeDataset(row.data) } : null;
     },
-    async save({ title, dataset, createdAt }) {
+    async save({ title, dataset, createdAt, updatedAt }) {
       const id = nextId++;
       const now = Date.now();
-      rows.set(id, { summary: { id, title, createdAt: createdAt ?? now, updatedAt: now, ...describe(dataset) }, data: encodeDataset(dataset) });
+      rows.set(id, { summary: { id, title, createdAt: createdAt ?? now, updatedAt: updatedAt ?? now, ...describe(dataset) }, data: encodeDataset(dataset) });
       return id;
     },
     async replace(id, dataset) {
