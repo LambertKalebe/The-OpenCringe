@@ -1,6 +1,6 @@
 """Teste do APK de verdade em um emulador. Uso: python3 e2e/smoke.py caminho.apk
 
-Conversas inventadas. Confere o que o navegador não cobre: compartilhamento do
+Usa conversas inventadas. Confere o que o navegador não cobre: compartilhamento do
 Android, zip, SQLite, imagem do card, limpeza do cache e exclusão de dados.
 """
 import base64, datetime, glob, os, random, re, struct, subprocess, sys, tempfile, time, zipfile
