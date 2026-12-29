@@ -35,6 +35,13 @@ def nodes():
         for n in root.iter('node'):
             x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
             out.append((n.get('text') or '', n.get('content-desc') or '', (x1 + x2) // 2, (y1 + y2) // 2))
+        # O emulador lento às vezes acusa o próprio sistema de não responder.
+        dialog = [n for n in out if "isn't responding" in n[0]]
+        later = [n for n in out if n[0] == 'Wait']
+        if dialog and later and 'OpenCringe' not in dialog[0][0]:
+            sh(f'input tap {later[0][2]} {later[0][3]}')
+            time.sleep(2)
+            continue
         return out
     return []
 
@@ -132,7 +139,7 @@ def main():
     tmp = tempfile.mkdtemp()
     adb('root')
     adb('wait-for-device')
-    sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0')
+    sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0; settings put global hide_error_dialogs 1')
     print(adb('install', '-r', apk))
     adb('logcat', '-c')
 

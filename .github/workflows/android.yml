@@ -135,6 +135,8 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          cores: 4
+          ram-size: 4096M
           disable-animations: true
           script: /tmp/py/bin/python3 e2e/smoke.py emulador.apk
       - uses: actions/upload-artifact@v7
