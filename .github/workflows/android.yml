@@ -84,8 +84,68 @@ jobs:
           path: opencringe.apk
           if-no-files-found: error
 
+  # O emulador só roda x86_64, então este APK é igual ao publicado, menos na arquitetura.
+  emulador:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Reaproveitar o APK se o app não mudou
+        id: cache
+        uses: actions/cache/restore@v5
+        with:
+          path: emulador.apk
+          key: apk-x86_64-${{ hashFiles('src/**', 'assets/**', 'plugins/**', 'app.config.ts', 'package-lock.json') }}
+      - uses: actions/setup-node@v7
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v6
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v6
+        if: steps.cache.outputs.cache-hit != 'true'
+      - name: Compilar para o emulador
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          npm ci
+          npx expo prebuild --platform android --no-install
+          (cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64)
+          cp android/app/build/outputs/apk/release/app-release.apk emulador.apk
+          rm -rf android node_modules
+      - name: Guardar o APK
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: emulador.apk
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+      - name: Liberar o KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          python3 -m venv /tmp/py && /tmp/py/bin/pip install -q pillow
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          TELAS_NO_LOG: '1'
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: /tmp/py/bin/python3 e2e/smoke.py emulador.apk
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: telas
+          path: telas
+          if-no-files-found: ignore
+
   publicar:
-    needs: [testes, apk]
+    needs: [testes, apk, emulador]
     # PRs de forks não publicam nada.
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest

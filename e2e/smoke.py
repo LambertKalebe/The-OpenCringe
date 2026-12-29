@@ -136,7 +136,7 @@ def main():
     adb('root')
     adb('wait-for-device')
     sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0')
-    print(adb('install', '-r', '--abi', 'arm64-v8a', apk))
+    print(adb('install', '-r', apk))
     adb('logcat', '-c')
 
     print(sh(f'am start -W -n {PKG}/.MainActivity'))
