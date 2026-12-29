@@ -79,11 +79,19 @@ def tap(label, seconds=60, exact=False):
 
 
 def scroll_to(label, exact=False):
-    for _ in range(15):
+    for _ in range(40):
         if find(label, exact):
             return
         sh('input swipe 500 1500 500 700 300')
         time.sleep(1)
+
+
+def chooser(what):
+    """Confere que o menu de compartilhar do Android abriu."""
+    time.sleep(6)
+    top = sh('dumpsys activity activities | grep -m1 topResumedActivity')
+    shot(what)
+    check('hooser' in top or 'esolver' in top, f'o menu do Android abriu: {top.strip()}')
 
 
 def shot(name):
@@ -113,7 +121,7 @@ def chat(count, seed=7):
     rng = random.Random(seed)
     at = datetime.datetime(2026, 1, 5, 9, 0)
     lines = [f'{at:%d/%m/%Y %H:%M} - As mensagens e as chamadas são protegidas com a criptografia de ponta a ponta.']
-    texts = ['bom dia! tudo bem?', 'tudo sim, e contigo?', 'kkkkk adorei 😂', 'vamos no cinema sábado?', 'pode ser, depois do almoço', '<Mídia oculta>', 'que ótimo ❤️']
+    texts = ['bom dia! tudo bem?', 'tudo sim, e contigo?', 'kkkkk adorei 😂', 'vamos no cinema sábado?', 'pode ser, depois do almoço', '<Mídia oculta>', 'que ótimo ❤️', 'desculpa a demora', 'se você sair eu termino com você']
     for _ in range(count):
         at += datetime.timedelta(minutes=rng.choice([1, 2, 3, 5, 8, 20, 90, 700]))
         lines.append(f'{at:%d/%m/%Y %H:%M} - {rng.choice(["Marina Teste", "Téo Teste"])}: {rng.choice(texts)}')
@@ -154,11 +162,20 @@ def main():
     adb('logcat', '-c')
 
     print(sh(f'am start -W -n {PKG}/.MainActivity'))
-    wait('Começar', 90)
-    shot('boas-vindas')
-    tap('Começar', exact=True)
+    # O emulador vem em inglês: o app começa nesse idioma e troca para português nas configurações.
+    wait('Start', 90, exact=True)
+    shot('boas-vindas-ingles')
+    tap('Start', exact=True)
+    tap('Settings', exact=True)
+    scroll_to('Português', exact=True)
+    tap('Português', exact=True)
+    wait('Configurações')
+    shot('idioma-trocado')
+    if not find('Nenhuma conversa por aqui'):
+        sh('input keyevent 4')
     wait('Nenhuma conversa por aqui')
     shot('inicio-vazio')
+    check(sh(f'dumpsys appwidget | grep -c {PKG}', check=False).strip() not in ('', '0'), 'os widgets estão disponíveis no Android')
 
     small = os.path.join(tmp, 'Conversa do WhatsApp com Marina.zip')
     with zipfile.ZipFile(small, 'w', zipfile.ZIP_DEFLATED) as z:
@@ -171,20 +188,49 @@ def main():
     tap('Ver análise', exact=True)
     wait('Quem fala mais')
     shot('painel')
-    for tab in ['Dinâmica', 'Tempo', 'Linguagem']:
+    for tab in ['Sinais', 'Estilo', 'Dinâmica', 'Tempo', 'Linguagem']:
         tap(tab, exact=True)
         time.sleep(1)
         shot(tab.lower())
     check(leftovers() == '', 'a cópia da conversa foi apagada do cache')
 
+    sh(f'input swipe 200 {find("Linguagem", True)[1]} 1000 {find("Linguagem", True)[1]} 200')
+    time.sleep(1)
+    tap('Resumo', exact=True)
+    scroll_to('Exportar números')
+    shot('mais-desta-conversa')
+    tap('Retrospectiva', exact=True)
+    wait('Compartilhar este')
+    tap('Próximo', exact=True)
+    shot('retrospectiva')
+    tap('Fechar', exact=True)
+    tap('Perguntar à IA', exact=True)
+    scroll_to('Conferir o texto', exact=True)
+    tap('Conferir o texto', exact=True)
+    scroll_to('É isto que vai sair do aparelho')
+    shot('ia')
+    scroll_to('Copiar pedido', exact=True)
+    sh('input keyevent 4')
+    tap('Quiz', exact=True)
+    tap('Começar', exact=True)
+    wait('Pergunta 1 de')
+    shot('quiz')
+    sh('input keyevent 4')
+    tap('Buscar palavra', exact=True)
+    field = wait('Palavra ou emoji')
+    sh(f'input tap {field[0]} {field[1] + 120}; input text cinema')
+    wait('cinema” apareceu')
+    shot('busca')
+    sh('input keyevent 4')
+    time.sleep(1)
+    if find('Buscar palavra', exact=True) and find('Palavra ou emoji'):
+        sh('input keyevent 4')  # O primeiro "voltar" só fechou o teclado.
+
     tap('Compartilhar', exact=True)
     wait('Compartilhar imagem')
     shot('compartilhar')
     tap('Compartilhar imagem', exact=True)
-    time.sleep(6)
-    top = sh('dumpsys activity activities | grep -m1 topResumedActivity')
-    shot('menu-compartilhar')
-    check('hooser' in top or 'esolver' in top, f'o menu do Android abriu: {top.strip()}')
+    chooser('menu-compartilhar')
     png = sh(f"find {DATA}/cache -name 'opencringe-*.png'").split()
     check(len(png) > 0, 'a imagem foi criada')
     head = adb('exec-out', f'head -c 24 {png[0]}', binary=True)
@@ -217,6 +263,11 @@ def main():
     sh('input keyevent 4')
     wait('Suas análises')
     tap('Configurações', exact=True)
+    scroll_to('Criar backup', exact=True)
+    tap('Criar backup', exact=True)
+    chooser('menu-backup')
+    sh('input keyevent 4')
+    time.sleep(1)
     scroll_to('Apagar todos os dados')
     tap('Apagar todos os dados')
     shot('apagar')

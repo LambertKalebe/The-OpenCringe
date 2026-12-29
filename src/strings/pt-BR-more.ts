@@ -31,7 +31,7 @@ export const ptMore = {
     excerpts: 'Ver os trechos',
     hideExcerpts: 'Esconder trechos',
     noExcerpts: 'Os trechos não foram guardados nesta análise.',
-    excerptsLimit: 'Mostramos até 12 trechos de cada sinal.',
+    excerptsLimit: 'Mostramos até 12 trechos por pessoa em cada sinal.',
     helpTitle: 'Se algo aqui te preocupa',
     help: 'Ameaça, controle e humilhação não são normais em nenhuma relação. No Brasil, o Ligue 180 atende violência contra a mulher, o 190 é a emergência da polícia e o CVV, no 188, oferece apoio emocional. As ligações são gratuitas.',
     rules: {
@@ -414,7 +414,7 @@ export const ptMore = {
     languages: { system: 'Do sistema', pt: 'Português', en: 'English' } satisfies Named<LanguageMode, string> as Named<LanguageMode, string>,
     text: 'Texto das mensagens',
     keepExcerpts: 'Guardar trechos dos sinais',
-    keepExcerptsHint: 'Até 12 frases curtas por sinal, para você conferir o que a regra pegou. Ficam só no aparelho.',
+    keepExcerptsHint: 'Até 12 frases curtas de cada pessoa por sinal, para você conferir o que a regra pegou. Ficam só no aparelho.',
     keepSample: 'Guardar uma amostra para a IA',
     keepSampleHint: 'Um pedaço da conversa em texto, até 60 mil caracteres. Fica no aparelho até você enviar ou apagar a análise.',
     onImport: 'Vale para as próximas importações.',

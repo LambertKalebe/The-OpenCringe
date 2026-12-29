@@ -23,7 +23,7 @@ export const enMore: typeof ptMore = {
     excerpts: 'See excerpts',
     hideExcerpts: 'Hide excerpts',
     noExcerpts: 'Excerpts were not kept in this analysis.',
-    excerptsLimit: 'We show up to 12 excerpts for each signal.',
+    excerptsLimit: 'We show up to 12 excerpts per person for each signal.',
     helpTitle: 'If something here worries you',
     help: 'Threats, control and humiliation are not normal in any relationship. Talk to someone you trust or to a support line in your country. In Brazil, call 180 (violence against women), 190 (police emergency) or 188 (CVV, emotional support). The calls are free.',
     rules: {
@@ -406,7 +406,7 @@ export const enMore: typeof ptMore = {
     languages: { system: 'System', pt: 'Português', en: 'English' },
     text: 'Message text',
     keepExcerpts: 'Keep signal excerpts',
-    keepExcerptsHint: 'Up to 12 short phrases per signal, so you can check what the rule caught. They stay on the device.',
+    keepExcerptsHint: 'Up to 12 short phrases per person for each signal, so you can check what the rule caught. They stay on the device.',
     keepSample: 'Keep a sample for the AI',
     keepSampleHint: 'A piece of the chat as text, up to 60 thousand characters. It stays on the device until you send it or delete the analysis.',
     onImport: 'Applies to the next imports.',
