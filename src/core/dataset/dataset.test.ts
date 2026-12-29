@@ -71,7 +71,7 @@ describe('codec', () => {
   });
   it('recusa versão desconhecida e dados quebrados', () => {
     const change = (patch: object) => JSON.stringify({ ...JSON.parse(encodeDataset(d)), ...patch });
-    expect(() => decodeDataset(change({ v: 2 }))).toThrow(/Versão/);
+    expect(() => decodeDataset(change({ v: 3 }))).toThrow(/Versão/);
     for (const patch of [{ a: [0, 1] }, { a: [0, 1, 9] }, { k: [0, 0, 99] }, { me: 5 }, { p: null }, { w: ['1', 1, 1] },
       { terms: [['2024-13', 0, 0, ['x'], [1]]] }, { terms: [['2024-01', 0, 0, ['x'], []]] }, { t: [5, -1, 0] }]) {
       expect(() => decodeDataset(change(patch))).toThrow(/inválidos/);

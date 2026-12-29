@@ -1,12 +1,22 @@
-import type { Dataset, EventRow, TermCount } from '../types';
+import type { Dataset, EventRow, Excerpt, MarkCount, MarkKey, SampleLine, TermCount } from '../types';
 
-export const DATASET_VERSION = 1;
+export const DATASET_VERSION = 2;
+/** Versões que ainda sabemos ler. A 1 não tem sinais, trechos nem amostra. */
+const READABLE = [1, 2];
 
 type Kind = EventRow['kind'];
 // A ordem faz parte do formato salvo: só acrescente no fim.
 const KINDS: readonly Kind[] = [
   'text', 'image', 'video', 'audio', 'sticker', 'gif', 'document', 'contact', 'location', 'poll', 'media', 'deleted',
 ];
+
+// Idem: só acrescente no fim.
+const MARKS: readonly MarkKey[] = [
+  'control', 'guilt', 'belittle', 'dismiss', 'threat', 'cold', 'excuse',
+  'support', 'care', 'repair', 'gratitude', 'affection', 'plans', 'praise',
+  'swear', 'shout', 'dry', 'greeting', 'edited',
+];
+const RULES = 14;
 
 /** [mês, pessoa, tipo (0 palavra, 1 emoji), termos, contagens] */
 type TermGroup = [string, number, 0 | 1, string[], number[]];
@@ -31,6 +41,12 @@ interface Encoded {
   /** 1 = pergunta, 2 = risada */
   f: number[];
   terms: TermGroup[];
+  /** [mês, pessoa, sinal, contagem]; null quando a análise veio da versão 1 */
+  m: [string, number, number, number][] | null;
+  /** trechos: [sinal, horário, pessoa, texto] */
+  x: [number, number, number, string][];
+  /** amostra: [horário, pessoa, texto] */
+  s: [number, number, string][];
 }
 
 export function encodeDataset(d: Dataset): string {
@@ -40,6 +56,9 @@ export function encodeDataset(d: Dataset): string {
     p: d.participants.map((p) => [p.id, p.name]),
     me: d.me, g: d.isGroup ? 1 : 0, calls: d.calls, bad: d.unrecognizedLines,
     u, t: [], a: [], k: [], w: [], c: [], l: [], f: [], terms: [],
+    m: d.marks?.map((m) => [m.month, m.a, MARKS.indexOf(m.mark), m.count]) ?? null,
+    x: d.excerpts.map((e) => [MARKS.indexOf(e.rule), e.ts, e.a, e.text]),
+    s: d.sample.map((l) => [l.ts, l.a, l.text]),
   };
   let prev = 0;
   for (const e of d.events) {
@@ -66,6 +85,8 @@ export function encodeDataset(d: Dataset): string {
   return JSON.stringify(out);
 }
 
+const MONTH = /^\d{4}-(?:0[1-9]|1[0-2])$/;
+
 function fail(what: string): never {
   throw new Error(`Dados salvos inválidos: ${what}`);
 }
@@ -89,7 +110,7 @@ export function decodeDataset(s: string): Dataset {
   }
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) fail('formato');
   const o = raw as Record<string, unknown>;
-  if (o.v !== DATASET_VERSION) throw new Error(`Versão de dados desconhecida: ${String(o.v)}`);
+  if (!READABLE.includes(o.v as number)) throw new Error(`Versão de dados desconhecida: ${String(o.v)}`);
 
   if (!Array.isArray(o.p)) fail('participantes');
   const participants = (o.p as unknown[]).map((p) => {
@@ -129,7 +150,7 @@ export function decodeDataset(s: string): Dataset {
   for (const g of o.terms as unknown[]) {
     if (!Array.isArray(g) || g.length !== 5) fail('termos');
     const [month, person, type, names, counts] = g as unknown[];
-    if (typeof month !== 'string' || !/^\d{4}-(?:0[1-9]|1[0-2])$/.test(month)) fail('termos');
+    if (typeof month !== 'string' || !MONTH.test(month)) fail('termos');
     if (!isInt(person, 0, lastPerson) || (type !== 0 && type !== 1) || !Array.isArray(names)) fail('termos');
     const col = intColumn(counts, 'termos', names.length, 1);
     for (let i = 0; i < names.length; i++) {
@@ -139,8 +160,32 @@ export function decodeDataset(s: string): Dataset {
     }
   }
 
+  const rows = (v: unknown, size: number): unknown[][] => {
+    if (!Array.isArray(v) || !v.every((r) => Array.isArray(r) && r.length === size)) fail('sinais');
+    return v;
+  };
+  let marks: MarkCount[] | null = null;
+  let excerpts: Excerpt[] = [];
+  let sample: SampleLine[] = [];
+  if (o.v !== 1) {
+    if (o.m !== null) {
+      marks = rows(o.m, 4).map(([month, person, mark, count]) => {
+        if (typeof month !== 'string' || !MONTH.test(month) || !isInt(person, 0, lastPerson)) fail('sinais');
+        if (!isInt(mark, 0, MARKS.length - 1) || !isInt(count, 1)) fail('sinais');
+        return { month, a: person, mark: MARKS[mark], count };
+      });
+    }
+    excerpts = rows(o.x, 4).map(([rule, ts, person, text]) => {
+      if (!isInt(rule, 0, RULES - 1) || !isInt(ts, Number.MIN_SAFE_INTEGER) || !isInt(person, 0, lastPerson) || typeof text !== 'string') fail('trechos');
+      return { rule: MARKS[rule] as Excerpt['rule'], ts, a: person, text };
+    });
+    sample = rows(o.s, 3).map(([ts, person, text]) => {
+      if (!isInt(ts, Number.MIN_SAFE_INTEGER) || !isInt(person, 0, lastPerson) || typeof text !== 'string') fail('amostra');
+      return { ts, a: person, text };
+    });
+  }
   return {
-    participants, me: o.me as number | null, isGroup: participants.length > 2 || o.g === 1, events, terms,
+    participants, marks, excerpts, sample, me: o.me as number | null, isGroup: participants.length > 2 || o.g === 1, events, terms,
     calls: o.calls, unrecognizedLines: o.bad,
   };
 }

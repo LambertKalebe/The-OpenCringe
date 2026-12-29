@@ -26,6 +26,8 @@ export interface ParsedMessage {
   kind: MessageKind;
   /** texto digitado (ou legenda), sem o aviso de mídia e sem a marca de editada */
   text: string;
+  /** o arquivo diz que a mensagem foi editada */
+  edited?: true;
 }
 
 export interface ParseResult {
@@ -60,7 +62,24 @@ export interface EventRow {
 
 export interface TermCount { month: string; a: number; type: 'word' | 'emoji'; term: string; count: number }
 
-/** O que fica no aparelho. Nunca contém o texto das mensagens. */
+/** Sinais de alerta procurados no texto. Os identificadores ficam nos dados salvos: não renomeie. */
+export type RedRule = 'control' | 'guilt' | 'belittle' | 'dismiss' | 'threat' | 'cold' | 'excuse';
+export type GreenRule = 'support' | 'care' | 'repair' | 'gratitude' | 'affection' | 'plans' | 'praise';
+export type TextRule = RedRule | GreenRule;
+/** Contagens tiradas do texto na importação. */
+export type MarkKey = TextRule | 'swear' | 'shout' | 'dry' | 'greeting' | 'edited';
+
+export interface MarkCount { month: string; a: number; mark: MarkKey; count: number }
+
+/** Trecho curto que motivou um sinal. Só existe se a pessoa deixou guardar trechos. */
+export interface Excerpt { rule: TextRule; ts: number; a: number; text: string }
+
+export interface SampleLine { ts: number; a: number; text: string }
+
+/**
+ * O que fica no aparelho. O texto das mensagens não entra, fora duas exceções
+ * que a pessoa controla na importação: `excerpts` e `sample`.
+ */
 export interface Dataset {
   participants: Participant[];
   /** participants[me], ou null */
@@ -70,6 +89,11 @@ export interface Dataset {
   /** em ordem de tempo; empates mantêm a ordem do arquivo */
   events: EventRow[];
   terms: TermCount[];
+  /** null em análises salvas pela versão 1.0, que não procurava sinais */
+  marks: MarkCount[] | null;
+  excerpts: Excerpt[];
+  /** amostra da conversa para a IA; vazia, a não ser que a pessoa peça */
+  sample: SampleLine[];
   calls: number;
   unrecognizedLines: number;
 }
