@@ -30,6 +30,12 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # O mesmo app sai em dois APKs: o normal e o "sem internet", em que o Android nega a rede.
+    strategy:
+      matrix:
+        include:
+          - { apk: opencringe, offline: '0' }
+          - { apk: opencringe-sem-internet, offline: '1' }
     outputs:
       version: ${{ steps.info.outputs.version }}
     steps:
@@ -44,44 +50,45 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v6
       - run: npm ci
-      # O mesmo app sai em dois APKs: o normal e o "sem internet", em que o Android nega a rede.
-      - name: Compilar os dois APKs
+      - name: Gerar o projeto Android e compilar
         env:
           VERSION_CODE: ${{ github.run_number }}
           APP_VARIANT: ${{ github.event_name == 'pull_request' && 'teste' || '' }}
+          OFFLINE: ${{ matrix.offline }}
         run: |
-          compilar() {
-            npx expo prebuild --platform android --no-install
-            (cd android && ./gradlew assembleRelease --no-daemon)
-            cp android/app/build/outputs/apk/release/app-release.apk "$1"
-          }
-          compilar opencringe.apk
-          OFFLINE=1 compilar opencringe-sem-internet.apk
+          npx expo prebuild --platform android --no-install
+          (cd android && ./gradlew assembleRelease --no-daemon)
+          cp android/app/build/outputs/apk/release/app-release.apk ${{ matrix.apk }}.apk
       - name: Conferir as permissões
+        env:
+          APK: ${{ matrix.apk }}.apk
+          OFFLINE: ${{ matrix.offline }}
         run: |
           aapt2=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
-          for apk in opencringe opencringe-sem-internet; do
-            "$aapt2" dump permissions "$apk.apk" | tee "$apk.txt"
-            test -s "$apk.txt"
-            ls -lh "$apk.apk"
-            test "$(stat -c %s "$apk.apk")" -le $((80 * 1024 * 1024))
-            if grep -Eq 'android\.permission\.(ACCESS_NETWORK_STATE|ACCESS_WIFI_STATE|READ_MEDIA|READ_EXTERNAL|WRITE_EXTERNAL|READ_CONTACTS|CAMERA|RECORD_AUDIO|ACCESS_(FINE|COARSE))' "$apk.txt"; then
-              echo "::error::$apk pede uma permissão que o app não usa."; exit 1
-            fi
-          done
-          grep -q 'android\.permission\.INTERNET' opencringe.txt
-          if grep -q 'android\.permission\.INTERNET' opencringe-sem-internet.txt; then
-            echo "::error::O APK sem internet pede acesso à internet."; exit 1
+          "$aapt2" dump permissions "$APK" | tee permissoes.txt
+          test -s permissoes.txt
+          ls -lh "$APK"
+          test "$(stat -c %s "$APK")" -le $((80 * 1024 * 1024))
+          if grep -Eq 'android\.permission\.(ACCESS_NETWORK_STATE|ACCESS_WIFI_STATE|READ_MEDIA|READ_EXTERNAL|WRITE_EXTERNAL|READ_CONTACTS|CAMERA|RECORD_AUDIO|ACCESS_(FINE|COARSE))' permissoes.txt; then
+            echo "::error::O APK pede uma permissão que o app não usa."; exit 1
           fi
-          # A tela da IA esconde o que precisa de rede a partir deste valor.
-          unzip -p opencringe.apk assets/app.config | grep -q '"online":true'
-          unzip -p opencringe-sem-internet.apk assets/app.config | grep -q '"online":false'
+          # A tela da IA esconde o que precisa de rede a partir do valor "online".
+          unzip -p "$APK" assets/app.config > app.config.json
+          if [ "$OFFLINE" = 1 ]; then
+            if grep -q 'android\.permission\.INTERNET' permissoes.txt; then
+              echo "::error::O APK sem internet pede acesso à internet."; exit 1
+            fi
+            grep -q '"online":false' app.config.json
+          else
+            grep -q 'android\.permission\.INTERNET' permissoes.txt
+            grep -q '"online":true' app.config.json
+          fi
       - id: info
         run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         with:
-          name: apk
-          path: opencringe*.apk
+          name: apk-${{ matrix.apk }}
+          path: ${{ matrix.apk }}.apk
           if-no-files-found: error
 
   # O emulador só roda x86_64, então este APK é igual ao publicado, menos na arquitetura.
@@ -157,7 +164,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: apk
+          pattern: apk-*
+          merge-multiple: true
       - name: Publicar o APK de teste
         env:
           GH_TOKEN: ${{ github.token }}
@@ -200,7 +208,8 @@ jobs:
       - uses: actions/download-artifact@v8
         if: steps.check.outputs.publicar
         with:
-          name: apk
+          pattern: apk-*
+          merge-multiple: true
       - name: Assinar e publicar
         if: steps.check.outputs.publicar
         env:

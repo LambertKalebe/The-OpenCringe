@@ -79,9 +79,13 @@ def tap(label, seconds=60, exact=False):
 
 
 def scroll_to(label, exact=False):
+    last = None
     for _ in range(40):
-        if find(label, exact):
+        at = find(label, exact)
+        # Perto da borda de baixo, o toque cairia na barra de gestos. No fim da lista a posição não muda mais.
+        if at and (at[1] < 2100 or at == last):
             return
+        last = at
         sh('input swipe 500 1500 500 700 300')
         time.sleep(1)
 
@@ -197,8 +201,6 @@ def main():
     sh(f'input swipe 200 {find("Linguagem", True)[1]} 1000 {find("Linguagem", True)[1]} 200')
     time.sleep(1)
     tap('Resumo', exact=True)
-    scroll_to('Exportar números')
-    shot('mais-desta-conversa')
     tap('Retrospectiva', exact=True)
     wait('Compartilhar este')
     tap('Próximo', exact=True)
