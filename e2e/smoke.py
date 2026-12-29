@@ -186,7 +186,7 @@ def main():
     wait('3.000 mensagens')
     shot('conferencia')
     tap('Ver análise', exact=True)
-    wait('Quem fala mais')
+    wait('Mais desta conversa')
     shot('painel')
     for tab in ['Sinais', 'Estilo', 'Dinâmica', 'Tempo', 'Linguagem']:
         tap(tab, exact=True)
@@ -257,7 +257,7 @@ def main():
     started = time.time()
     tap('Ver análise', exact=True)
     tap('Substituir', exact=True)
-    wait('Quem fala mais', 120)
+    wait('Mais desta conversa', 120)
     print(f'TEMPO salvar e calcular: {time.time() - started:.1f} s')
 
     sh('input keyevent 4')
