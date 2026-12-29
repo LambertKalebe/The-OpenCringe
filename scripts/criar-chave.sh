@@ -44,9 +44,11 @@ gh auth login --hostname github.com --git-protocol https --web --insecure-storag
 [ "$(gh api "repos/$REPO" --jq .permissions.admin)" = true ] || erro "esta conta não administra $REPO."
 
 # Trocar a chave impediria quem já instalou de atualizar o app.
-if gh api "repos/$REPO/environments/$AMBIENTE/secrets" --jq '.secrets[].name' 2>/dev/null | grep -qx RELEASE_KEYSTORE_BASE64; then
-  erro "o GitHub já tem uma chave definitiva. Nada foi alterado."
-fi
+for lugar in "environments/$AMBIENTE" actions; do
+  if gh api "repos/$REPO/$lugar/secrets" --jq '.secrets[].name' 2>/dev/null | grep -qx RELEASE_KEYSTORE_BASE64; then
+    erro "o GitHub já tem uma chave definitiva. Nada foi alterado."
+  fi
+done
 
 mkdir -p "$PASTA"
 if [ -f "$CHAVE" ] && [ -f "$SENHA" ]; then
