@@ -141,8 +141,14 @@ def leftovers():
 def main():
     apk = sys.argv[1]
     tmp = tempfile.mkdtemp()
-    adb('root')
-    adb('wait-for-device')
+    # Logo depois de ligar, o emulador derruba a conexão por alguns segundos.
+    for _ in range(10):
+        adb('wait-for-device')
+        adb('root', check=False)
+        time.sleep(3)
+        adb('wait-for-device')
+        if sh('id -u', check=False).strip() == '0':
+            break
     sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0; settings put global hide_error_dialogs 1')
     print(adb('install', '-r', apk))
     adb('logcat', '-c')
