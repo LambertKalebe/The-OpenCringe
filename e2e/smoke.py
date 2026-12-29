@@ -83,7 +83,9 @@ def shot(name):
         f.write(adb('exec-out', 'screencap', '-p', binary=True))
     if os.environ.get('TELAS_NO_LOG'):
         small = path.replace('.png', '.jpg')
-        subprocess.run(['convert', path, '-resize', '400x', '-quality', '60', small], check=True)
+        from PIL import Image
+        image = Image.open(path).convert('RGB')
+        image.resize((400, image.height * 400 // image.width)).save(small, quality=60)
         print(f'TELA {name} {base64.b64encode(open(small, "rb").read()).decode()}', flush=True)
 
 
