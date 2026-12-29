@@ -40,3 +40,8 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# testes no emulador
+/telas/
+__pycache__/
+*.apk
