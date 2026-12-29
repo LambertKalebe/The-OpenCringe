@@ -3,14 +3,14 @@ import { getDocumentAsync } from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import { useIncomingShare } from 'expo-sharing';
 import { normalizeFileUri } from './paths';
-import { chooseShared, SHARE_ERRORS } from './shared-choice';
+import { chooseShared, SHARE_ERRORS, type ShareError } from './shared-choice';
 import type { ImportSource } from './types';
 
 export type { ImportSource } from './types';
 
 export interface IncomingChat {
   source: ImportSource | null;
-  error: string | null;
+  error: ShareError | null;
   isResolving: boolean;
   /** esquece o compartilhamento e apaga as cópias dele no cache */
   clear: () => void;

@@ -3,10 +3,10 @@ import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 import { decodeDataset, encodeDataset } from '@/core/dataset/codec';
 
 import { describe, parseSettings, settingsToRows } from './settings';
-import type { AnalysisStore, AnalysisSummary } from './types';
+import type { AnalysisStore, AnalysisSummary, Report } from './types';
 
 const DB_NAME = 'opencringe.db';
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 interface Row {
   id: number;
@@ -67,6 +67,23 @@ async function migrate(db: SQLiteDatabase): Promise<void> {
       `);
     });
   }
+  if (version < 2) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        CREATE TABLE reports (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          analysis_id INTEGER NOT NULL REFERENCES analyses(id) ON DELETE CASCADE,
+          created_at INTEGER NOT NULL,
+          task TEXT NOT NULL,
+          question TEXT NOT NULL,
+          model TEXT NOT NULL,
+          text TEXT NOT NULL
+        );
+        CREATE INDEX reports_by_analysis ON reports (analysis_id);
+        PRAGMA user_version = 2;
+      `);
+    });
+  }
 }
 
 export async function openStore(): Promise<AnalysisStore> {
@@ -101,7 +118,7 @@ export async function openStore(): Promise<AnalysisStore> {
       return row ? { summary: toSummary(row), dataset: decodeDataset(row.data) } : null;
     },
 
-    save({ title, dataset }) {
+    save({ title, dataset, createdAt }) {
       const { names, total, range } = describe(dataset);
       const data = encodeDataset(dataset);
       const now = Date.now();
@@ -110,7 +127,7 @@ export async function openStore(): Promise<AnalysisStore> {
         await db.withTransactionAsync(async () => {
           const result = await db.runAsync(
             'INSERT INTO analyses (title, created_at, updated_at, names, total, range_from, range_to) VALUES (?, ?, ?, ?, ?, ?, ?)',
-            title, now, now, JSON.stringify(names), total, range?.from ?? null, range?.to ?? null,
+            title, createdAt ?? now, now, JSON.stringify(names), total, range?.from ?? null, range?.to ?? null,
           );
           id = result.lastInsertRowId;
           await db.runAsync('INSERT INTO datasets (analysis_id, data) VALUES (?, ?)', id, data);
@@ -143,10 +160,29 @@ export async function openStore(): Promise<AnalysisStore> {
     removeAll() {
       return write(async () => {
         await db.withTransactionAsync(async () => {
-          await db.execAsync('DELETE FROM datasets; DELETE FROM analyses; DELETE FROM settings; DELETE FROM sqlite_sequence;');
+          await db.execAsync('DELETE FROM reports; DELETE FROM datasets; DELETE FROM analyses; DELETE FROM settings; DELETE FROM sqlite_sequence;');
         });
         await db.execAsync('VACUUM');
       });
+    },
+
+    async reports(analysisId) {
+      await queue;
+      const rows = await db.getAllAsync<{ id: number; analysis_id: number; created_at: number; task: Report['task']; question: string; model: string; text: string }>(
+        'SELECT * FROM reports WHERE analysis_id = ? ORDER BY id DESC', analysisId,
+      );
+      return rows.map(({ analysis_id, created_at, ...r }) => ({ ...r, analysisId: analysis_id, createdAt: created_at }));
+    },
+
+    saveReport(r) {
+      return write(async () => (await db.runAsync(
+        'INSERT INTO reports (analysis_id, created_at, task, question, model, text) VALUES (?, ?, ?, ?, ?, ?)',
+        r.analysisId, r.createdAt, r.task, r.question, r.model, r.text,
+      )).lastInsertRowId);
+    },
+
+    removeReport(id) {
+      return write(async () => { await db.runAsync('DELETE FROM reports WHERE id = ?', id); });
     },
 
     async loadSettings() {

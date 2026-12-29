@@ -17,7 +17,7 @@ const PATTERNS: Record<TextRule, string[]> = {
     `(?:me )?(?:manda|envia|passa|compartilha) (?:a |sua |tua )?localizacao (?:agora|ja)\\b`,
     `(?:me )?(?:passa|da|manda|diz) (?:a )?(?:sua|tua) senha\\b`,
     `deixa eu ver (?:o )?(?:seu|teu) celular`,
-    `nao (?:quero|gosto) que ${VC} (?:sai|fal[ea]|convers[ea]|us[ea]|vista|va|and[ea])`,
+    `nao (?:quero|gosto) (?:que |de )?${VC} (?:falando|conversando|saindo|usando|andando|sai|fal[ea]|convers[ea]|us[ea]|vista|va|and[ea])`,
     `(?:quem|que) (?:e|eh) ess[ea] (?:cara|menin[oa]|mulher|homem|amig[oa]) (?:que|ai)`,
     `${VC} (?:tava|estava|ta|esta) online e (?:nao|n) (?:me )?respond`,
     `(?:eu )?te proibo`, `${VC} nao vai (?:sair|falar com|usar ess[ea])`, `(?:bloqueia|exclui|apaga) (?:ele|ela|esse cara|essa menina)\\b`,
@@ -54,13 +54,13 @@ const PATTERNS: Record<TextRule, string[]> = {
     `^whatever\\b`, `do (?:whatever|what) you want`, `leave me alone`, `i don'?t care\\b`, `not my problem`,
   ],
   excuse: [
-    `(?:so )?vi (?:so )?agora\\b`, `esqueci de (?:te )?responder`, `(?:desculpa|foi mal|perdao)[^.!?]{0,20} (?:a |pela )?demora`, `(?:tava|estava|to|ando) (?:muito |mt |na |numa |mto |super )?(?:ocupad[oa]|corrid[oa]|correria)`,
+    `(?:so )?vi (?:so )?agora\\b`, `esqueci de (?:te )?responder`, `te respondo (?:depois|mais tarde|amanha|ja ja)`, `(?:to|tou|estou|tava|ando) (?:meio |muito )?sem tempo`, `(?:desculpa|foi mal|perdao)[^.!?]{0,20} (?:a |pela )?demora`, `(?:tava|estava|to|ando) (?:muito |mt |na |numa |mto |super )?(?:ocupad[oa]|corrid[oa]|correria)`,
     `(?:fiquei|tava) sem (?:bateria|internet|sinal)`, `nao vi (?:a |sua |tua )?(?:mensagem|msg)`,
     `just saw (?:this|your)`, `forgot to (?:reply|answer|respond)`, `sorry (?:for )?(?:the )?(?:late|slow)`, `(?:been|was) (?:so |really |super )?busy`, `my phone died`,
   ],
   support: [
-    `(?:to|tou|estou) (?:aqui|contigo|com ${VC})(?: ${PRA} (?:o que|oq|tudo|qualquer|te|${VC}))?\\b(?=.*(?:precis|sempre|contigo|com ${VC}|te ajud|tudo))`, `(?:pode )?cont(?:a|ar|e) comigo`,
-    `vai (?:dar|ficar) tudo (?:certo|bem)`, `(?:to|estou) torcendo (?:por|pra|muito)`, `vai conseguir`, `${VC} consegue\\b`, `(?:quer|precisa de) ajuda\\?`, `(?:quer )?(?:conversar|desabafar)\\?`, `for[cç]a ai`,
+    `(?:to|tou|estou) aqui ${PRA} (?:${VC}|o que|oq|tudo)\\b`, `(?:to|tou|estou) (?:aqui|contigo|com ${VC})(?: ${PRA} (?:o que|oq|tudo|qualquer|te|${VC}))?\\b(?=.*(?:precis|sempre|contigo|com ${VC}|te ajud|tudo))`, `(?:pode )?cont(?:a|ar|e) comigo`,
+    `vai (?:dar|ficar) (?:tudo )?(?:certo|bem)\\b`, `(?:to|estou) torcendo (?:por|pra|muito)`, `vai conseguir`, `${VC} consegue\\b`, `(?:quer|precisa de) ajuda\\?`, `(?:quer )?(?:conversar|desabafar)\\?`, `for[cç]a ai`,
     `i(?:'m| am) here for you`, `you(?:'ve)? got this`, `it(?:'s| is| will)(?: going to)? be (?:ok|okay|alright|fine)`, `you can count on me`, `(?:do you )?(?:need|want) (?:any |some )?help\\?`, `rooting for you`,
   ],
   care: [

@@ -1,5 +1,5 @@
 import { t } from '@/strings';
-import { ON_WEEKDAYS, formatMonthLong, formatPercent } from '@/strings/format';
+import { onWeekdays, formatMonthLong, formatPercent } from '@/strings/format';
 
 import { Card } from '../card';
 import { Bars } from '../charts/bars';
@@ -23,7 +23,7 @@ export function TimeTab({ metrics, rows }: TabProps) {
 
   let peak = { day: 0, hour: 0, count: -1 };
   heatmap.forEach((hours, day) => hours.forEach((count, hour) => { if (count > peak.count) peak = { day, hour, count }; }));
-  const heatText = t.cards.heatmap.result(ON_WEEKDAYS[peak.day], `${peak.hour}h`);
+  const heatText = t.cards.heatmap.result(onWeekdays()[peak.day], `${peak.hour}h`);
 
   const night = ranked(rows, (p) => p.nightShare);
 

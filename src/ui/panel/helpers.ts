@@ -1,4 +1,5 @@
 import type { Dataset, Metrics, Period, PersonMetrics } from '@/core/types';
+import { t } from '@/strings';
 import { formatMonthLong, formatPercent, monthFromIndex, monthIndex } from '@/strings/format';
 
 import type { BarItem } from '../charts/bars';
@@ -49,7 +50,7 @@ export function lastMonths(months: string[], count: number): Period {
 
 export const samePeriod = (a: Period | null, b: Period | null) => a?.from === b?.from && a?.to === b?.to;
 
-export const periodText = (p: Period) => (p.from === p.to ? formatMonthLong(p.from) : `${formatMonthLong(p.from)} a ${formatMonthLong(p.to)}`);
+export const periodText = (p: Period) => (p.from === p.to ? formatMonthLong(p.from) : t.period.range(formatMonthLong(p.from), formatMonthLong(p.to)));
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
