@@ -4,6 +4,9 @@ import type { ExpoConfig } from 'expo/config';
 // que precisam falar com o Metro, liberam a permissão com ALLOW_INTERNET=1.
 const allowInternet = process.env.ALLOW_INTERNET === '1';
 
+// O APK de teste de um PR é outro app para o Android: convive com a versão oficial.
+const isTest = process.env.APP_VARIANT === 'teste';
+
 const blockedPermissions = [
   'android.permission.SYSTEM_ALERT_WINDOW',
   'android.permission.READ_EXTERNAL_STORAGE',
@@ -15,16 +18,16 @@ const blockedPermissions = [
 ];
 
 const config: ExpoConfig = {
-  name: 'OpenCringe',
+  name: isTest ? 'OpenCringe Teste' : 'OpenCringe',
   slug: 'opencringe',
-  version: '0.1.0',
+  version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
-  scheme: 'opencringe',
+  scheme: isTest ? 'opencringe-teste' : 'opencringe',
   userInterfaceStyle: 'automatic',
   platforms: ['android', 'web'],
   android: {
-    package: 'io.github.lambertkalebe.opencringe',
+    package: `io.github.lambertkalebe.opencringe${isTest ? '.teste' : ''}`,
     versionCode: Number(process.env.VERSION_CODE ?? '1'),
     allowBackup: false,
     blockedPermissions,
@@ -50,7 +53,6 @@ const config: ExpoConfig = {
       },
     ],
     ['expo-build-properties', { android: { buildArchs: ['arm64-v8a', 'armeabi-v7a'] } }],
-    './plugins/with-release-signing',
   ],
   experiments: { typedRoutes: true, reactCompiler: true },
 };
