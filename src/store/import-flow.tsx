@@ -4,6 +4,8 @@ import type { DateOrder } from '@/core/types';
 import { discardSource, useIncomingChat } from '@/import/incoming';
 import { ImportError, readChat } from '@/import/read-chat';
 
+import type { ShareError } from '@/import/shared-choice';
+
 import { useStore } from './provider';
 
 type Source = Parameters<typeof readChat>[0];
@@ -15,7 +17,7 @@ type Origin = 'picked' | 'incoming';
 export type ImportState =
   | { phase: 'idle' }
   | { phase: 'reading'; progress: number }
-  | { phase: 'error'; code: ImportErrorCode; message?: string; canRetry: boolean }
+  | { phase: 'error'; code: ImportErrorCode; message?: ShareError; canRetry: boolean }
   | { phase: 'ready'; result: ReadResult; rereading: boolean; rereadFailed: boolean };
 
 interface ImportContext {

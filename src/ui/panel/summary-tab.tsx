@@ -1,5 +1,6 @@
 import { View, useWindowDimensions } from 'react-native';
 
+import type { Insights } from '@/core/insights';
 import type { Criteria, Metrics } from '@/core/types';
 import { t } from '@/strings';
 import { formatDate, formatDateLong, formatDecimal, formatInt, formatMinutes, formatPercent } from '@/strings/format';
@@ -7,14 +8,17 @@ import { formatDate, formatDateLong, formatDecimal, formatInt, formatMinutes, fo
 import { Card, Stat } from '../card';
 import { Bars } from '../charts/bars';
 import { SplitTrack, Versus } from '../charts/split';
-import { Dot, LinkRow } from '../controls';
+import { Dot, LinkRow, Panel } from '../controls';
 import { AppText } from '../text';
 import { useColors } from '../theme';
 import { isEven, ranked, toBars, type PersonRow } from './helpers';
 
-export interface TabProps { metrics: Metrics; rows: PersonRow[]; criteria: Criteria }
+export interface TabProps { metrics: Metrics; insights: Insights; rows: PersonRow[]; criteria: Criteria }
 
-export function SummaryTab({ metrics, rows, criteria, onInterest }: TabProps & { onInterest(): void }) {
+export type HubTarget = 'story' | 'ai' | 'quiz' | 'search' | 'compare' | 'csv';
+const HUB = [['story', 'play'], ['ai', 'spark'], ['quiz', 'quiz'], ['search', 'search'], ['compare', 'compare'], ['csv', 'table']] as const;
+
+export function SummaryTab({ metrics, rows, criteria, onInterest, onOpen }: Omit<TabProps, 'insights'> & { onInterest(): void; onOpen(target: HubTarget): void }) {
   const colors = useColors();
   const { fontScale } = useWindowDimensions();
   const { total, range, days, activeDays, conversations, streak, busiestDay, longestSilence, isGroup } = metrics;
@@ -36,6 +40,11 @@ export function SummaryTab({ metrics, rows, criteria, onInterest }: TabProps & {
           <Stat value={formatInt(conversations)} label={t.cards.total.conversations} />
         </View>
       </Card>
+
+      <Panel style={{ gap: 0, paddingVertical: 12 }}>
+        <AppText variant="heading" style={{ paddingVertical: 6 }}>{t.hub.title}</AppText>
+        {HUB.map(([target, icon]) => <LinkRow key={target} icon={icon} label={t.hub[target]} hint={t.hub[`${target}Hint`]} onPress={() => onOpen(target)} />)}
+      </Panel>
 
       {rows.length > 1 ? (
         <Card

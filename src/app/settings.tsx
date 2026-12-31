@@ -2,6 +2,8 @@ import { usePreventRemove, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 
+import { ONLINE } from '@/ai/online';
+import { clearShared } from '@/backup/files';
 import { SILENCE_HOURS_MAX, SILENCE_HOURS_MIN, SIGNAL_KEYS, isValidCriteria } from '@/core/metrics';
 import { BUILTIN_STOPWORDS } from '@/core/text';
 import { DEFAULT_CRITERIA, type Criteria } from '@/core/types';
@@ -12,6 +14,7 @@ import { formatMinutes } from '@/strings/format';
 import { Button, Chip, Field, LinkRow, Panel, Radio, Stepper, ToggleRow } from '@/ui/controls';
 import { Dialog } from '@/ui/dialog';
 import { Screen, useGoBack } from '@/ui/screen';
+import { BackupPanel, LanguagePanel, LockToggle, RulesPanel, TextPanel, WidgetPanel } from '@/ui/settings/more';
 import { AppText } from '@/ui/text';
 
 const DOUBLE_STEPS = [15, 30, 45, 60, 90, 120, 180, 240, 300, 360, 480, 600, 720, 900, 1080, 1260, 1380];
@@ -78,6 +81,7 @@ export default function Settings() {
     setDialog(null);
   };
   const wipe = async () => {
+    clearShared();
     if (await persist(removeAll, t.common.storageError)) router.dismissTo('/');
     else setDialog(null);
   };
@@ -136,8 +140,18 @@ export default function Settings() {
 
       <Words />
 
+      <RulesPanel onChange={quick} />
+      <TextPanel onChange={quick} />
+
+      {ONLINE ? (
+        <Panel style={{ gap: 4 }}>
+          <LinkRow icon="spark" label={t.ai.settings} hint={t.ai.off} onPress={() => router.push('/ai-settings')} />
+        </Panel>
+      ) : null}
+
       <Panel>
         <AppText variant="heading">{t.settings.appearance}</AppText>
+        <LockToggle onChange={quick} />
         <ToggleRow label={t.settings.hideNames} hint={t.settings.hideNamesHint} value={settings.hideNames} onChange={(hideNames) => quick({ hideNames })} />
         <View accessibilityRole="radiogroup" accessibilityLabel={t.settings.theme}>
           <AppText variant="strong">{t.settings.theme}</AppText>
@@ -147,9 +161,14 @@ export default function Settings() {
         </View>
       </Panel>
 
+      <LanguagePanel onChange={quick} />
+      <WidgetPanel onChange={quick} />
+
       <Panel style={{ gap: 4 }}>
         <LinkRow icon="help" label={t.settings.about} onPress={() => router.push('/about')} />
       </Panel>
+
+      <BackupPanel onRestored={setDraft} />
 
       <Panel>
         <AppText variant="heading">{t.settings.dataTitle}</AppText>

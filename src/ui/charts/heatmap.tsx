@@ -3,7 +3,7 @@ import { View, type GestureResponderEvent } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 
 import { t } from '@/strings';
-import { WEEKDAYS, WEEKDAYS_SHORT, formatInt } from '@/strings/format';
+import { formatInt, weekdays, weekdaysShort } from '@/strings/format';
 
 import { TableToggle } from '../card';
 import { AppText } from '../text';
@@ -39,7 +39,7 @@ export function Heatmap({ data, summary }: { data: number[][]; summary: string }
             <View style={{ width: DAY_WIDTH }}>
               {DAYS.map((d) => (
                 <View key={d} style={{ height: ROW, justifyContent: 'center' }}>
-                  <AppText variant="tiny" tone="muted" maxFontSizeMultiplier={1.2}>{WEEKDAYS_SHORT[d]}</AppText>
+                  <AppText variant="tiny" tone="muted" maxFontSizeMultiplier={1.2}>{weekdaysShort()[d]}</AppText>
                 </View>
               ))}
             </View>
@@ -72,7 +72,7 @@ export function Heatmap({ data, summary }: { data: number[][]; summary: string }
       </View>
       <AppText variant="small" tone={cell ? 'text' : 'muted'} accessibilityLiveRegion="polite">
         {cell
-          ? t.cards.heatmap.cell(WEEKDAYS[DAYS[cell.row]], `${cell.hour}h`, t.common.messages(data[DAYS[cell.row]][cell.hour]))
+          ? t.cards.heatmap.cell(weekdays()[DAYS[cell.row]], `${cell.hour}h`, t.common.messages(data[DAYS[cell.row]][cell.hour]))
           : t.panel.tapCell}
       </AppText>
       <TableToggle open={table} onToggle={() => setTable(!table)} />
@@ -82,7 +82,7 @@ export function Heatmap({ data, summary }: { data: number[][]; summary: string }
           {DAYS.map((d) => (
             <Row
               key={d}
-              cells={[WEEKDAYS_SHORT[d], ...[0, 6, 12, 18].map((from) => formatInt(data[d].slice(from, from + 6).reduce((a, b) => a + b, 0)))]}
+              cells={[weekdaysShort()[d], ...[0, 6, 12, 18].map((from) => formatInt(data[d].slice(from, from + 6).reduce((a, b) => a + b, 0)))]}
             />
           ))}
         </View>

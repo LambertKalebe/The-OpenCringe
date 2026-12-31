@@ -4,8 +4,9 @@ import { useEffect, useRef } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ImportProvider, useImport } from '@/store/import-flow';
-import { StoreProvider, useStoreStatus } from '@/store/provider';
+import { StoreProvider, useLanguageMode, useStoreStatus } from '@/store/provider';
 import { t } from '@/strings';
+import { LockGate } from '@/ui/lock-gate';
 import { Message, Screen } from '@/ui/screen';
 import { ThemeProvider, useColors } from '@/ui/theme';
 
@@ -26,11 +27,17 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <StoreProvider>
         <ThemeProvider>
-          <App />
+          <Localized />
         </ThemeProvider>
       </StoreProvider>
     </SafeAreaProvider>
   );
+}
+
+/** Trocar o idioma remonta tudo: os textos são lidos fora do React, que guardaria os antigos. */
+function Localized() {
+  const language = useLanguageMode();
+  return <App key={language} />;
 }
 
 function App() {
@@ -54,6 +61,7 @@ function App() {
       <StatusBar style={colors.scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background }, animation: 'fade_from_bottom' }} />
       <ImportGate />
+      <LockGate />
     </ImportProvider>
   );
 }

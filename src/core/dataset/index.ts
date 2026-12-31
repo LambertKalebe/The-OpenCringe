@@ -1,3 +1,5 @@
+import { createSampler, type SampleOptions } from '../signals/sample';
+import { createSignalReader } from '../signals';
 import { analyzeText } from '../text';
 import type { Dataset, EventRow, ParsedMessage, Participant, TermCount } from '../types';
 import { createMonthReader, monthLabel } from './calendar';
@@ -14,6 +16,10 @@ export interface BuildOptions {
   unrecognizedLines: number;
   /** para grupos em que só duas pessoas escreveram; com três ou mais, é sempre grupo */
   isGroup?: boolean;
+  /** guarda trechos curtos dos sinais; as contagens existem sempre */
+  keepExcerpts?: boolean;
+  /** guarda uma amostra do texto para a IA */
+  sample?: SampleOptions | null;
 }
 
 interface Bucket { month: number; a: number; words: Map<string, number>; emojis: Map<string, number> }
@@ -38,6 +44,8 @@ export function buildDataset(parsed: ParsedMessage[], opts: BuildOptions): Datas
   const events: EventRow[] = [];
   const buckets = new Map<string, Bucket>();
   const readMonth = createMonthReader();
+  const signals = createSignalReader(opts.keepExcerpts ?? false);
+  const sampler = opts.sample ? createSampler(opts.sample) : null;
   let calls = 0;
 
   for (const m of inTimeOrder(parsed)) {
@@ -61,8 +69,10 @@ export function buildDataset(parsed: ParsedMessage[], opts: BuildOptions): Datas
       words: t.words, chars: t.chars, question: t.question, links: t.links, laugh: t.laugh,
     });
 
-    if (t.terms.length === 0 && t.emojis.length === 0) continue;
     const month = readMonth(m.ts);
+    signals.read(m, a, month, t);
+    if (m.text) sampler?.read(m, a);
+    if (t.terms.length === 0 && t.emojis.length === 0) continue;
     const key = `${month}:${a}`;
     let bucket = buckets.get(key);
     if (!bucket) {
@@ -92,6 +102,8 @@ export function buildDataset(parsed: ParsedMessage[], opts: BuildOptions): Datas
   const me = opts.me === null ? null : (ids.get(opts.me) ?? ids.get(finalName(opts.me)) ?? null);
   return {
     participants, me, events, terms, calls,
+    ...signals.finish(),
+    sample: sampler?.finish() ?? [],
     isGroup: participants.length > 2 || opts.isGroup === true,
     unrecognizedLines: opts.unrecognizedLines,
   };

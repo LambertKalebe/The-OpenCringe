@@ -78,7 +78,12 @@ function pollQuestion(text: string): string | null {
 }
 
 /** Recebe o corpo como está no arquivo, ainda com as marcas invisíveis. */
-export function classifyBody(rawBody: string): { kind: MessageKind; text: string } {
+export function classifyBody(rawBody: string): { kind: MessageKind; text: string; edited?: true } {
+  const { edited, ...content } = readBody(rawBody);
+  return edited ? { ...content, edited: true } : content;
+}
+
+function readBody(rawBody: string): { kind: MessageKind; text: string; edited: boolean } {
   let raw = rawBody.trimEnd();
   let edited = false;
   if (raw.endsWith('>')) {
@@ -91,24 +96,24 @@ export function classifyBody(rawBody: string): { kind: MessageKind; text: string
 
   const clean = stripMarks(raw).trim();
   // Corpo vazio aparece quando o WhatsApp não descreve o conteúdo (ex.: visualização única).
-  if (clean === '') return { kind: edited ? 'text' : 'media', text: '' };
+  if (clean === '') return { kind: edited ? 'text' : 'media', text: '', edited };
 
   const whole = phraseKind(clean);
-  if (whole) return { kind: whole, text: '' };
+  if (whole) return { kind: whole, text: '', edited };
 
   const marked = startsMarked(raw);
   const [first, rest] = splitFirstLine(clean);
   const media = mediaLine(first, marked);
-  if (media) return { kind: media, text: rest };
+  if (media) return { kind: media, text: rest, edited };
 
   const question = pollQuestion(clean);
-  if (question !== null) return { kind: 'poll', text: question };
-  if (LOCATION.test(clean)) return { kind: 'location', text: '' };
+  if (question !== null) return { kind: 'poll', text: question, edited };
+  if (LOCATION.test(clean)) return { kind: 'location', text: '', edited };
 
   if (marked) {
     // "Missed voice call. Tap to call back", "Voice call, 12 min"
     const head = /^([^.,•\n]{1,60})[.,•]/.exec(clean);
-    if (head && phraseKind(head[1]) === 'call') return { kind: 'call', text: '' };
+    if (head && phraseKind(head[1]) === 'call') return { kind: 'call', text: '', edited };
   }
 
   // No iPhone o aviso pode vir depois da legenda, precedido da marca U+200E.
@@ -120,8 +125,8 @@ export function classifyBody(rawBody: string): { kind: MessageKind; text: string
       const before = stripMarks(raw.slice(0, mark)).trim();
       // "relatorio.pdf • 5 páginas" foi escrito pelo WhatsApp, não pela pessoa.
       const caption = marked && kind === 'document' ? '' : before;
-      return { kind, text: [caption, after].filter(Boolean).join('\n') };
+      return { kind, text: [caption, after].filter(Boolean).join('\n'), edited };
     }
   }
-  return { kind: 'text', text: clean };
+  return { kind: 'text', text: clean, edited };
 }

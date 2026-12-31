@@ -30,6 +30,12 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # O mesmo app sai em dois APKs: o normal e o "sem internet", em que o Android nega a rede.
+    strategy:
+      matrix:
+        include:
+          - { apk: opencringe, offline: '0' }
+          - { apk: opencringe-sem-internet, offline: '1' }
     outputs:
       version: ${{ steps.info.outputs.version }}
     steps:
@@ -44,32 +50,45 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v6
       - run: npm ci
-      - name: Gerar o projeto Android
+      - name: Gerar o projeto Android e compilar
         env:
           VERSION_CODE: ${{ github.run_number }}
           APP_VARIANT: ${{ github.event_name == 'pull_request' && 'teste' || '' }}
-        run: npx expo prebuild --platform android --no-install
-      - name: Compilar
-        working-directory: android
-        run: ./gradlew assembleRelease --no-daemon
-      - name: Conferir que o APK não pede internet
+          OFFLINE: ${{ matrix.offline }}
         run: |
-          apk=android/app/build/outputs/apk/release/app-release.apk
+          npx expo prebuild --platform android --no-install
+          (cd android && ./gradlew assembleRelease --no-daemon)
+          cp android/app/build/outputs/apk/release/app-release.apk ${{ matrix.apk }}.apk
+      - name: Conferir as permissões
+        env:
+          APK: ${{ matrix.apk }}.apk
+          OFFLINE: ${{ matrix.offline }}
+        run: |
           aapt2=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
-          "$aapt2" dump permissions "$apk" | tee permissoes.txt
+          "$aapt2" dump permissions "$APK" | tee permissoes.txt
           test -s permissoes.txt
-          if grep -Eq 'android\.permission\.(INTERNET|ACCESS_NETWORK_STATE)' permissoes.txt; then
-            echo "::error::O APK pede acesso à internet."; exit 1
+          ls -lh "$APK"
+          test "$(stat -c %s "$APK")" -le $((80 * 1024 * 1024))
+          if grep -Eq 'android\.permission\.(ACCESS_NETWORK_STATE|ACCESS_WIFI_STATE|READ_MEDIA|READ_EXTERNAL|WRITE_EXTERNAL|READ_CONTACTS|CAMERA|RECORD_AUDIO|ACCESS_(FINE|COARSE))' permissoes.txt; then
+            echo "::error::O APK pede uma permissão que o app não usa."; exit 1
           fi
-          ls -lh "$apk"
-          test "$(stat -c %s "$apk")" -le $((80 * 1024 * 1024))
-          cp "$apk" opencringe.apk
+          # A tela da IA esconde o que precisa de rede a partir do valor "online".
+          unzip -p "$APK" assets/app.config > app.config.json
+          if [ "$OFFLINE" = 1 ]; then
+            if grep -q 'android\.permission\.INTERNET' permissoes.txt; then
+              echo "::error::O APK sem internet pede acesso à internet."; exit 1
+            fi
+            grep -q '"online":false' app.config.json
+          else
+            grep -q 'android\.permission\.INTERNET' permissoes.txt
+            grep -q '"online":true' app.config.json
+          fi
       - id: info
         run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         with:
-          name: apk
-          path: opencringe.apk
+          name: apk-${{ matrix.apk }}
+          path: ${{ matrix.apk }}.apk
           if-no-files-found: error
 
   # O emulador só roda x86_64, então este APK é igual ao publicado, menos na arquitetura.
@@ -83,7 +102,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: emulador.apk
-          key: apk-x86_64-${{ hashFiles('src/**', 'assets/**', 'app.config.ts', 'package-lock.json') }}
+          key: apk-x86_64-${{ hashFiles('src/**', 'assets/**', 'app.config.ts', 'index.ts', 'package.json', 'package-lock.json') }}
       - uses: actions/setup-node@v7
         if: steps.cache.outputs.cache-hit != 'true'
         with:
@@ -145,7 +164,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: apk
+          pattern: apk-*
+          merge-multiple: true
       - name: Publicar o APK de teste
         env:
           GH_TOKEN: ${{ github.token }}
@@ -154,10 +174,11 @@ jobs:
           SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           mv opencringe.apk opencringe-teste.apk
+          mv opencringe-sem-internet.apk opencringe-teste-sem-internet.apk
           gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "$TAG" opencringe-teste.apk --prerelease --target "$SHA" \
+          gh release create "$TAG" opencringe-teste.apk opencringe-teste-sem-internet.apk --prerelease --target "$SHA" \
             --title "Teste do PR ${TAG#teste-pr-} (build $GITHUB_RUN_NUMBER)" \
-            --notes "Versão de teste. Aparece no celular como \"OpenCringe Teste\", separada da oficial."
+            --notes "Versão de teste. Aparece no celular como \"OpenCringe Teste\", separada da oficial. O arquivo \"sem-internet\" não tem permissão de rede: nele a IA só funciona copiando o pedido para outro app."
 
   oficial:
     needs: [testes, apk, emulador]
@@ -187,7 +208,8 @@ jobs:
       - uses: actions/download-artifact@v8
         if: steps.check.outputs.publicar
         with:
-          name: apk
+          pattern: apk-*
+          merge-multiple: true
       - name: Assinar e publicar
         if: steps.check.outputs.publicar
         env:
@@ -197,16 +219,19 @@ jobs:
           apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
           trap 'rm -f "$RUNNER_TEMP/chave.jks"' EXIT
           base64 -d <<< "$KEYSTORE" > "$RUNNER_TEMP/chave.jks"
-          "$apksigner" sign --ks "$RUNNER_TEMP/chave.jks" --ks-key-alias opencringe \
-            --ks-pass env:STORE_PASSWORD opencringe.apk
-          "$apksigner" verify --print-certs opencringe.apk | tee certificado.txt
-          if grep -q 'CN=Android Debug' certificado.txt; then
-            echo "::error::O APK ainda está com a chave de teste."; exit 1
-          fi
+          for apk in opencringe.apk opencringe-sem-internet.apk; do
+            "$apksigner" sign --ks "$RUNNER_TEMP/chave.jks" --ks-key-alias opencringe \
+              --ks-pass env:STORE_PASSWORD "$apk"
+            "$apksigner" verify --print-certs "$apk" | tee certificado.txt
+            if grep -q 'CN=Android Debug' certificado.txt; then
+              echo "::error::O APK ainda está com a chave de teste."; exit 1
+            fi
+          done
           digital=$(sed -n 's/.*certificate SHA-256 digest: //p' certificado.txt | head -1)
           test -n "$digital"
           printf '%s\n' \
             "Baixe o \`opencringe.apk\` abaixo e abra no celular (Android 7 ou mais recente)." "" \
+            "Prefere garantir que nada saia do aparelho? Baixe o \`opencringe-sem-internet.apk\`, que não tem permissão de rede. Nele a IA só funciona copiando o pedido para outro app." "" \
             "Se você tem o APK de teste anterior à 1.0, desinstale-o antes." "" \
             "Impressão digital do certificado (SHA-256): \`$digital\`" > notas.md
-          gh release create "$TAG" opencringe.apk --target "$GITHUB_SHA" --title "OpenCringe ${TAG#v}" --notes-file notas.md
+          gh release create "$TAG" opencringe.apk opencringe-sem-internet.apk --target "$GITHUB_SHA" --title "OpenCringe ${TAG#v}" --notes-file notas.md

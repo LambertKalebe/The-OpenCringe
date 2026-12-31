@@ -63,6 +63,7 @@ export default function Home() {
               <IconButton icon="settings" label={t.home.settings} onPress={() => router.push('/settings')} />
             </View>
             {analyses.length ? <AppText variant="big" accessibilityRole="header" style={{ marginTop: 14, marginBottom: 4 }}>{t.home.title}</AppText> : null}
+            {analyses.length > 1 ? <LinkRow icon="chart" label={t.overview.open} hint={t.overview.openHint} onPress={() => router.push('/overview')} /> : null}
           </View>
         )}
         ListEmptyComponent={(

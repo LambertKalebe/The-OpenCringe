@@ -3,6 +3,7 @@ import { createContext, use, useEffect, type ReactNode } from 'react';
 import { Appearance, Platform, useColorScheme } from 'react-native';
 
 import { useThemeMode } from '@/store/provider';
+import type { CardTheme } from '@/store/types';
 
 /** Oito cores conferidas para daltonismo e contraste em cada tema, nesta ordem. A última é "outros". */
 const PEOPLE_DARK = ['#E8622C', '#1B9E93', '#8F7AE8', '#C98A12', '#D55181', '#3987E5', '#4F9A3A', '#B565C4'];
@@ -49,6 +50,16 @@ export const light: Colors = {
   people: PEOPLE_LIGHT,
   others: '#857A94',
   heat: ['#F6E7D9', '#FBC9AB', '#F6A67D', '#E98052', '#CC5A2B', '#9C3A10'],
+};
+
+/** Cores das imagens compartilhadas, que não seguem o tema da tela. */
+export const CARD_PALETTES: Record<CardTheme, Colors> = {
+  night: dark,
+  paper: light,
+  mint: {
+    ...light, background: '#D6F1E6', surface: '#F2FCF8', raised: '#BCE4D5', line: '#A5D6C4', text: '#12332B', muted: '#3F6459',
+    accent: '#0B7A6E', accentText: '#0B6257', heat: ['#BCE4D5', '#8FD0BB', '#5DB79F', '#2F9A85', '#0B7A6E', '#07564D'],
+  },
 };
 
 const Context = createContext<Colors>(dark);

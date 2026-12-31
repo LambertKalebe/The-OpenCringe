@@ -197,7 +197,7 @@ export function LinkRow({ icon, label, hint, onPress, role = 'button' }: { icon:
       accessibilityLabel={label}
       accessibilityHint={hint}
       onPress={onPress}
-      style={(state) => [{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 14 }, pressed(state)]}
+      style={(state) => [{ minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 14 }, pressed(state)]}
     >
       <Icon name={icon} color={colors.accentText} />
       <View style={{ flex: 1 }}>

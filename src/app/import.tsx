@@ -39,7 +39,7 @@ export default function Import() {
       <Screen title={t.importing.title}>
         <Message
           title={text.title}
-          body={state.message ?? text.body}
+          body={state.message ? t.importing.shareErrors[state.message] : text.body}
           action={t.importing.chooseOther}
           onAction={pick}
           secondary={state.canRetry ? t.common.tryAgain : undefined}

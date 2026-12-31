@@ -3,11 +3,9 @@ import { normalizeFileUri } from './paths';
 import { hasChatPrefix } from './title';
 import type { ImportSource } from './types';
 
-export const SHARE_ERRORS = {
-  text: 'Você compartilhou um texto. No WhatsApp, use "Exportar conversa" e escolha o OpenCringe.',
-  noChat: 'Nenhuma conversa foi encontrada no que você compartilhou. Envie o .txt ou .zip exportado pelo WhatsApp.',
-  copyFailed: 'Não foi possível receber o arquivo. Confira o espaço livre no aparelho e tente de novo.',
-};
+/** O texto de cada erro fica em t.importing.shareErrors. */
+export const SHARE_ERRORS = { text: 'text', noChat: 'noChat', copyFailed: 'copyFailed' } as const;
+export type ShareError = keyof typeof SHARE_ERRORS;
 
 export type SharedFile = Pick<ResolvedSharePayload, 'contentUri' | 'contentMimeType' | 'originalName' | 'shareType'>;
 
@@ -25,7 +23,7 @@ function rank(file: SharedFile): number {
 export function chooseShared(
   files: readonly SharedFile[],
   sizeOf: (uri: string) => number,
-): { source: ImportSource | null; error: string | null } {
+): { source: ImportSource | null; error: ShareError | null } {
   if (files.length === 0) return { source: null, error: null };
   const candidates = files
     .filter((f) => f.contentUri && f.shareType !== 'text' && f.shareType !== 'url' && rank(f) > 0)

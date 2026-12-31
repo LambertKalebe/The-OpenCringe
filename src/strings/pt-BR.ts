@@ -1,10 +1,12 @@
 import type { Band, Criteria, EventRow, InterestMissing, SignalKey } from '@/core/types';
 
 import { formatDecimal, formatInt, formatMinutes, formatPercent, plural } from './format';
+import { ptMore } from './pt-BR-more';
 
 type Weights = Criteria['weights'];
 
 export const ptBR = {
+  ...ptMore,
   appName: 'OpenCringe',
 
   common: {
@@ -39,11 +41,11 @@ export const ptBR = {
   welcome: {
     title: 'Sua conversa, em números.',
     body: 'Exporte uma conversa do WhatsApp e veja quem puxa assunto, quanto demora cada resposta, quais palavras aparecem mais e muito mais.',
-    privacyTitle: 'Nada sai do seu aparelho',
+    privacyTitle: 'Tudo é calculado no seu aparelho',
     privacy: [
-      'O app não usa a internet, não tem conta e não tem anúncio.',
-      'O texto das mensagens é lido na hora e não é guardado.',
-      'Ficam salvos só os números, os nomes e as palavras e emojis mais usados.',
+      'Não tem conta, anúncio nem rastreador. A conversa é lida no aparelho e o arquivo é apagado depois.',
+      'Ficam salvos os números, os nomes, as palavras contadas e trechos curtos dos sinais, que você pode desligar.',
+      'A IA é opcional e vem desligada. Ela só recebe o que você conferir e mandar.',
     ],
     honesty: 'Os números mostram o que aconteceu na conversa. Não dizem o que alguém sente.',
     start: 'Começar',
@@ -99,6 +101,11 @@ export const ptBR = {
     chooseOther: 'Escolher outro arquivo',
     nothing: 'Nenhuma importação em andamento',
     nothingBody: 'Escolha um arquivo exportado do WhatsApp para começar.',
+    shareErrors: {
+      text: 'Você compartilhou um texto. No WhatsApp, use “Exportar conversa” e escolha o OpenCringe.',
+      noChat: 'Nenhuma conversa foi encontrada no que você compartilhou. Envie o .txt ou .zip exportado pelo WhatsApp.',
+      copyFailed: 'Não foi possível receber o arquivo. Confira o espaço livre no aparelho e tente de novo.',
+    },
     errors: {
       'not-chat': { title: 'Isso não parece uma conversa', body: 'O arquivo abriu, mas não tem o formato de uma conversa exportada do WhatsApp.' },
       empty: { title: 'A conversa está vazia', body: 'O arquivo não tem nenhuma mensagem para analisar.' },
@@ -173,7 +180,7 @@ export const ptBR = {
   },
 
   panel: {
-    tabs: { summary: 'Resumo', dynamics: 'Dinâmica', time: 'Tempo', language: 'Linguagem' },
+    tabs: { summary: 'Resumo', signals: 'Sinais', style: 'Estilo', dynamics: 'Dinâmica', time: 'Tempo', language: 'Linguagem' },
     compare: 'Comparar períodos',
     share: 'Compartilhar',
     how: 'Como calculamos',
@@ -187,7 +194,7 @@ export const ptBR = {
   cards: {
     total: {
       title: 'Total',
-      unit: (n: number) => (n === 1 ? 'mensagem' : 'mensagens'),
+      unit: (n: number): string => (n === 1 ? 'mensagem' : 'mensagens'),
       result: (days: number, active: number) => `Em ${plural(days, 'dia', 'dias')}, com conversa em ${formatInt(active)}.`,
       perDay: 'por dia, em média',
       conversations: 'conversas',
@@ -208,7 +215,7 @@ export const ptBR = {
     },
     streak: {
       title: 'Maior sequência',
-      unit: (n: number) => (n === 1 ? 'dia seguido' : 'dias seguidos'),
+      unit: (n: number): string => (n === 1 ? 'dia seguido' : 'dias seguidos'),
       result: (from: string, to: string) => `De ${from} a ${to}, com conversa todo dia.`,
       oneDay: (day: string) => `Em ${day}. Não houve dois dias seguidos com conversa.`,
       how: 'Dias de calendário em sequência com pelo menos uma mensagem, de qualquer pessoa.',
@@ -342,7 +349,7 @@ export const ptBR = {
     longest: {
       title: 'Maior mensagem',
       result: (name: string, date: string) => `${name} escreveu em ${date}.`,
-      wordUnit: (n: number) => (n === 1 ? 'palavra' : 'palavras'),
+      wordUnit: (n: number): string => (n === 1 ? 'palavra' : 'palavras'),
       how: 'A mensagem com mais caracteres. O texto dela não é guardado, por isso não dá para mostrar.',
       none: 'Não há mensagens de texto neste período.',
       unit: 'caracteres',
@@ -416,7 +423,10 @@ export const ptBR = {
   share: {
     title: 'Compartilhar',
     choose: 'O que vai na imagem',
-    cards: { summary: 'Resumo', interest: 'Interesse', starts: 'Quem puxa assunto', words: 'Palavras e emojis' },
+    cards: {
+      summary: 'Resumo', interest: 'Interesse', starts: 'Quem puxa assunto', words: 'Palavras e emojis', replies: 'Tempo de resposta', time: 'Horários',
+      style: 'Estilo', harmony: 'Sintonia', flags: 'Flags', awards: 'Prêmios', milestones: 'Marcos',
+    },
     hideNames: 'Ocultar nomes',
     hideNamesHint: 'Os nomes viram Pessoa A, Pessoa B… e o nome da análise some.',
     namesVisible: 'Os nomes vão aparecer na imagem. Veja se todos concordam.',
@@ -429,7 +439,7 @@ export const ptBR = {
     unavailable: 'O compartilhamento não está disponível neste aparelho.',
     dialog: 'Compartilhar imagem',
     customCriteria: 'critérios personalizados',
-    footer: 'Feito com OpenCringe, no aparelho e sem internet',
+    footer: 'Feito com OpenCringe, calculado no aparelho',
     behaviour: 'Mede o comportamento na conversa, não sentimentos.',
     summaryTitle: 'Nossa conversa em números',
     startsTitle: 'Quem puxa assunto?',
@@ -442,6 +452,20 @@ export const ptBR = {
     conversations: 'conversas',
     perDay: 'por dia',
     ofStarts: 'das conversas',
+    repliesTitle: 'Quem responde primeiro?',
+    repliesUnit: 'metade das respostas chega até aqui',
+    timeTitle: 'A nossa hora',
+    peak: (day: string) => `o pico é ${day}`,
+    night: 'das mensagens de madrugada',
+    styleTitle: 'Cada um com seu jeito',
+    harmonyTitle: 'Nossa sintonia',
+    flagsTitle: 'Red flags ou green flags?',
+    flagsNote: 'Regras simples, que podem pegar brincadeira.',
+    greenOf: (n: number) => plural(n, 'green flag', 'green flags'),
+    redOf: (n: number) => plural(n, 'red flag', 'red flags'),
+    awardsTitle: 'E o prêmio vai para…',
+    milestonesTitle: 'Nossos marcos',
+    since: (date: string) => `Desde ${date}`,
   },
 
   settings: {
@@ -489,7 +513,7 @@ export const ptBR = {
     dataTitle: 'Seus dados',
     wipe: 'Apagar todos os dados',
     wipeTitle: 'Apagar tudo?',
-    wipeBody: 'Todas as análises e configurações serão apagadas deste aparelho. Isso não pode ser desfeito.',
+    wipeBody: 'Todas as análises, respostas da IA, chaves e configurações serão apagadas deste aparelho. Isso não pode ser desfeito.',
     wipeConfirm: 'Apagar tudo',
     about: 'Critérios e sobre o app',
   },
@@ -511,7 +535,7 @@ export const ptBR = {
     limitsTitle: 'O que o app não sabe',
     limits: 'O arquivo não traz ligações completas, encontros, reações nem o tom da conversa. Os limites foram escolhidos por nós e não são uma escala científica. Leia os números como curiosidade, não como prova.',
     privacyTitle: 'Privacidade',
-    privacy: 'O app não tem permissão de internet. O texto das mensagens não é guardado: ficam só os números, os nomes e a contagem de palavras e emojis.',
+    privacy: 'As contas são feitas no aparelho, e o arquivo da conversa é apagado depois da leitura. Ficam guardados os números, os nomes, a contagem de palavras e emojis e, se você deixar, trechos curtos dos sinais e uma amostra para a IA. O app só usa a internet quando você pede uma resposta da IA ou a lista de modelos dela, com a sua chave. Há também um APK sem permissão de internet.',
     aboutTitle: 'Sobre',
     version: (v: string) => `Versão ${v}`,
     license: 'Software livre, com licença GPL-3.0.',
